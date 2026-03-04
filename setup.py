@@ -4,12 +4,21 @@ APP = ['main.py']
 DATA_FILES = []
 OPTIONS = {
     'argv_emulation': False,
-    'packages': ['tkinter', 'customtkinter'],
-    'resources': ['src/resources/ffmpeg'],  # đúng đường dẫn
+    'packages': ['tkinter', 'customtkinter', 'PIL'],
+    'resources': ['src/resources/ffmpeg', 'src/resources/icon.png'],
+    'iconfile': 'src/resources/icon.icns',
+    'plist': {
+        'CFBundleName': 'Maker Lapse',
+        'CFBundleDisplayName': 'Maker Lapse',
+        'CFBundleVersion': '1.0.0',
+        'CFBundleShortVersionString': '1.0.0',
+        'NSHumanReadableCopyright': '© chungtran4078',
+    },
 }
 
 setup(
     app=APP,
+    name='Maker Lapse',
     options={'py2app': OPTIONS},
     setup_requires=['py2app'],
 )

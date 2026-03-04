@@ -1,10 +1,17 @@
 import customtkinter as ctk
+import tkinter as tk
 from tkinter import filedialog, messagebox
+from PIL import Image, ImageTk
 import subprocess
 import os
 import sys
 import re
 import tempfile
+import threading
+
+APP_NAME = "Maker Lapse"
+APP_VERSION = "1.0.0"
+APP_COPYRIGHT = "© chungtran4078"
 
 SUPPORTED_EXTENSIONS = {'.png', '.jpg', '.jpeg'}
 
@@ -40,29 +47,97 @@ def create_file_list(image_paths, fps):
     tmp.close()
     return tmp.name
 
-def get_ffmpeg_path():
+def get_resource_path(filename):
+    """Lấy đường dẫn resource, hỗ trợ cả dev và frozen (py2app/PyInstaller)."""
     if getattr(sys, 'frozen', False):
         base_path = os.path.abspath(os.path.dirname(sys.argv[0]))
-        return os.path.join(base_path, "ffmpeg")
+        return os.path.join(base_path, filename)
     else:
-        return os.path.abspath("src/resources/ffmpeg")
+        return os.path.abspath(os.path.join("src/resources", filename))
+
+def get_ffmpeg_path():
+    return get_resource_path("ffmpeg")
+
+def get_icon_path():
+    return get_resource_path("icon.png")
+
+class AboutDialog(ctk.CTkToplevel):
+    """Custom About dialog cho macOS."""
+    def __init__(self, parent, icon_image=None):
+        super().__init__(parent)
+        self.title(f"About {APP_NAME}")
+        self.resizable(False, False)
+        self.transient(parent)
+        self.grab_set()
+
+        w, h = 300, 280
+        x = parent.winfo_x() + (parent.winfo_width() - w) // 2
+        y = parent.winfo_y() + (parent.winfo_height() - h) // 2
+        self.geometry(f"{w}x{h}+{x}+{y}")
+
+        # Icon
+        if icon_image:
+            icon_label = ctk.CTkLabel(self, image=icon_image, text="")
+            icon_label.pack(pady=(20, 10))
+
+        # App name
+        name_label = ctk.CTkLabel(self, text=APP_NAME, font=("Helvetica", 18, "bold"), text_color="#333")
+        name_label.pack(pady=(0, 5))
+
+        # Version
+        ver_label = ctk.CTkLabel(self, text=f"Version {APP_VERSION} ({APP_VERSION})", font=("Helvetica", 12), text_color="#666")
+        ver_label.pack(pady=(0, 5))
+
+        # Copyright
+        copy_label = ctk.CTkLabel(self, text=APP_COPYRIGHT, font=("Helvetica", 11), text_color="#888")
+        copy_label.pack(pady=(0, 15))
+
+        # OK button
+        ok_btn = ctk.CTkButton(self, text="OK", command=self.destroy, width=80, corner_radius=8)
+        ok_btn.pack(pady=(5, 20))
+
 
 class MakerLapseApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("Maker Lapse")
+        self.root.title(APP_NAME)
         self.root.resizable(False, False)
         self.root.configure(bg="#f2f4f8")
 
         # Căn giữa cửa sổ trên màn hình
-        w, h = 500, 350
+        w, h = 500, 400
         x = (self.root.winfo_screenwidth() - w) // 2
         y = (self.root.winfo_screenheight() - h) // 2
         self.root.geometry(f"{w}x{h}+{x}+{y}")
 
+        # Load icon
+        self.icon_photo = None
+        self.about_icon = None
+        icon_path = get_icon_path()
+        if os.path.exists(icon_path):
+            icon_img = Image.open(icon_path)
+            # Icon cho window
+            self.icon_photo = ImageTk.PhotoImage(icon_img.resize((64, 64)))
+            self.root.iconphoto(False, self.icon_photo)
+            # Icon cho About dialog
+            self.about_icon = ctk.CTkImage(icon_img, size=(80, 80))
+
+        # Custom About menu trên macOS
+        self._setup_macos_menu()
+
         self.folder_path = None
+        self.is_processing = False
 
         self.create_widgets()
+
+    def _setup_macos_menu(self):
+        """Override macOS About menu."""
+        if sys.platform == 'darwin':
+            self.root.createcommand('tkAboutDialog', self._show_about)
+
+    def _show_about(self):
+        """Hiện custom About dialog."""
+        AboutDialog(self.root, self.about_icon)
 
     def create_widgets(self):
         title = ctk.CTkLabel(self.root, text="🎬 Maker Lapse", font=("Helvetica", 20, "bold"), text_color="#333")
@@ -91,16 +166,27 @@ class MakerLapseApp:
         fps_30 = ctk.CTkRadioButton(fps_frame, text="30", variable=self.fps_var, value=30, font=("Helvetica", 12), width=60)
         fps_30.pack(side="left")
 
-        make_btn = ctk.CTkButton(self.root, text="Tạo Video", command=self.make_timelapse, font=("Helvetica", 13, "bold"), text_color="black", corner_radius=8, width=200)
-        make_btn.pack(pady=20)
+        self.make_btn = ctk.CTkButton(self.root, text="Tạo Video", command=self.make_timelapse, font=("Helvetica", 13, "bold"), text_color="black", corner_radius=8, width=200)
+        self.make_btn.pack(pady=20)
+
+        # Progress bar + status label (ẩn mặc định)
+        self.progress_bar = ctk.CTkProgressBar(self.root, width=400)
+        self.progress_bar.set(0)
+
+        self.status_label = ctk.CTkLabel(self.root, text="", font=("Helvetica", 11), text_color="#555")
 
     def browse_folder(self):
+        if self.is_processing:
+            return
         folder_selected = filedialog.askdirectory()
         if folder_selected:
             self.folder_path = folder_selected
             self.folder_label.configure(text=f"Thư mục: {self.folder_path}")
 
     def make_timelapse(self):
+        if self.is_processing:
+            return
+
         if not self.folder_path:
             messagebox.showwarning("Cảnh báo", "Vui lòng chọn thư mục ảnh trước.")
             return
@@ -117,38 +203,102 @@ class MakerLapseApp:
             return
 
         ffmpeg_path = get_ffmpeg_path()
-        output_file = os.path.join(self.folder_path, "timelapse.mp4")
-
         if not os.path.exists(ffmpeg_path):
             messagebox.showerror("Error", f"Không tìm thấy ffmpeg tại {ffmpeg_path}")
             return
 
-        # Tạo file list cho concat demuxer
+        # Disable UI và hiện progress bar
+        self.is_processing = True
+        self.make_btn.configure(state="disabled")
+        self.progress_bar.set(0)
+        self.progress_bar.pack(pady=(0, 5))
+        self.status_label.configure(text="Đang xử lý...")
+        self.status_label.pack(pady=(0, 5))
+
+        # Chạy ffmpeg trên background thread
+        thread = threading.Thread(
+            target=self._run_ffmpeg,
+            args=(ffmpeg_path, image_paths, fps),
+            daemon=True
+        )
+        thread.start()
+
+    def _run_ffmpeg(self, ffmpeg_path, image_paths, fps):
+        """Chạy ffmpeg trên background thread, parse progress từ stderr."""
+        total_frames = len(image_paths)
+        output_file = os.path.join(self.folder_path, "timelapse.mp4")
         filelist_path = create_file_list(image_paths, fps)
 
         try:
-            subprocess.run([
-                ffmpeg_path,
-                "-y",
-                "-f", "concat",
-                "-safe", "0",
-                "-i", filelist_path,
-                "-vf", "scale=1080:1920",
-                "-c:v", "libx264",
-                "-pix_fmt", "yuv420p",
-                output_file
-            ], check=True)
-            messagebox.showinfo(
-                "Thành công",
-                f"Đã tạo video từ {len(image_paths)} ảnh tại:\n{output_file}"
+            process = subprocess.Popen(
+                [
+                    ffmpeg_path,
+                    "-y",
+                    "-f", "concat",
+                    "-safe", "0",
+                    "-i", filelist_path,
+                    "-vf", "scale=1080:1920",
+                    "-c:v", "libx264",
+                    "-pix_fmt", "yuv420p",
+                    output_file
+                ],
+                stderr=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                universal_newlines=True
             )
-            subprocess.run(["open", self.folder_path])
-        except subprocess.CalledProcessError:
-            messagebox.showerror("Lỗi", "Tạo video thất bại")
+
+            # Parse stderr để lấy progress
+            for line in process.stderr:
+                match = re.search(r'frame=\s*(\d+)', line)
+                if match:
+                    current_frame = int(match.group(1))
+                    progress = min(current_frame / total_frames, 1.0)
+                    self.root.after(0, self._update_progress, progress, current_frame, total_frames)
+
+            process.wait()
+
+            if process.returncode == 0:
+                self.root.after(0, self._on_success, total_frames, output_file)
+            else:
+                self.root.after(0, self._on_error, "Tạo video thất bại")
+
+        except Exception as e:
+            self.root.after(0, self._on_error, str(e))
         finally:
-            # Dọn file tạm
             if os.path.exists(filelist_path):
                 os.remove(filelist_path)
+
+    def _update_progress(self, progress, current_frame, total_frames):
+        """Cập nhật progress bar (gọi từ main thread)."""
+        self.progress_bar.set(progress)
+        self.status_label.configure(text=f"Đang xử lý: {current_frame}/{total_frames} frames ({int(progress * 100)}%)")
+
+    def _on_success(self, total_frames, output_file):
+        """Xử lý khi ffmpeg hoàn thành (gọi từ main thread)."""
+        self.progress_bar.set(1.0)
+        self.status_label.configure(text=f"Hoàn thành! {total_frames} frames")
+        self._reset_ui()
+        # Delay để progress bar kịp render 100% trước khi hiện popup
+        self.root.after(500, self._show_success, total_frames, output_file)
+
+    def _show_success(self, total_frames, output_file):
+        """Hiện messagebox sau delay."""
+        messagebox.showinfo(
+            "Thành công",
+            f"Đã tạo video từ {total_frames} ảnh tại:\n{output_file}"
+        )
+        subprocess.Popen(["open", self.folder_path])
+
+    def _on_error(self, error_msg):
+        """Xử lý khi ffmpeg lỗi (gọi từ main thread)."""
+        self.status_label.configure(text="Lỗi!")
+        self._reset_ui()
+        messagebox.showerror("Lỗi", error_msg)
+
+    def _reset_ui(self):
+        """Re-enable UI sau khi xử lý xong."""
+        self.is_processing = False
+        self.make_btn.configure(state="normal")
 
 def run():
     root = ctk.CTk()
@@ -157,3 +307,4 @@ def run():
 
 if __name__ == "__main__":
     run()
+
