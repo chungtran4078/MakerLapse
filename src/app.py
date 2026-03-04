@@ -1,4 +1,4 @@
-import tkinter as tk
+import customtkinter as ctk
 from tkinter import filedialog, messagebox
 import subprocess
 import os
@@ -6,58 +6,87 @@ import sys
 
 def get_ffmpeg_path():
     if getattr(sys, 'frozen', False):
-        # Khi đóng gói .app, ffmpeg nằm trong Resources/
         base_path = os.path.abspath(os.path.dirname(sys.argv[0]))
-        return os.path.join(base_path, "..", "Resources", "ffmpeg")
+        return os.path.join(base_path, "ffmpeg")  # Đã sửa cho đúng vị trí
     else:
-        # Khi chạy script bình thường
         return os.path.abspath("src/resources/ffmpeg")
 
+class MakerLapseApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Maker Lapse")
+        self.root.geometry("500x300")
+        self.root.configure(bg="#f2f4f8")
 
+        self.folder_path = None
 
-def create_timelapse(image_dir):
-    output_file = os.path.join(image_dir, "timelapse.mp4")
-    ffmpeg_path = get_ffmpeg_path()
+        self.create_widgets()
 
-    if not os.path.exists(ffmpeg_path):
-        messagebox.showerror("Error", f"Không tìm thấy ffmpeg tại {ffmpeg_path}")
-        return
+    def create_widgets(self):
+        title = ctk.CTkLabel(self.root, text="🎬 Maker Lapse", font=("Helvetica", 20, "bold"), text_color="#333")
+        title.pack(pady=(20, 10))
 
-    # Kiểm tra xem file output có tồn tại không, nếu có thì xóa nó đi
-    if os.path.exists(output_file):
-        os.remove(output_file)
+        desc = ctk.CTkLabel(self.root, text="Chọn thư mục chứa ảnh photo*.png", font=("Helvetica", 12), text_color="#555")
+        desc.pack(pady=5)
 
-    try:
-        subprocess.run([
-            ffmpeg_path,
-            "-framerate", "30",
-            "-pattern_type", "glob",
-            "-i", os.path.join(image_dir, "photo*.png"),
-            "-vf", "scale=1080:1920",
-            "-c:v", "libx264",
-            "-pix_fmt", "yuv420p",
-            output_file
-        ], check=True)
-        messagebox.showinfo("Thành công", f"Đã tạo video tại:\n{output_file}")
-        subprocess.run(["open", image_dir])
-    except subprocess.CalledProcessError:
-        messagebox.showerror("Lỗi", "Tạo video thất bại")
+        btn_browse = ctk.CTkButton(self.root, text="📁 Chọn thư mục", command=self.browse_folder, font=("Helvetica", 11), text_color="black", corner_radius=8, width=200)
+        btn_browse.pack(pady=5)
 
+        self.fps_label = ctk.CTkLabel(self.root, text="FPS:", font=("Helvetica", 12), text_color="#333")
+        self.fps_label.pack(pady=(15, 5))
 
-def browse_and_run():
-    folder_selected = filedialog.askdirectory()
-    if folder_selected:
-        create_timelapse(folder_selected)
+        self.fps_entry = ctk.CTkEntry(self.root, font=("Helvetica", 12), justify="center")
+        self.fps_entry.insert(0, "30")
+        self.fps_entry.pack(pady=5, ipadx=20)
+
+        make_btn = ctk.CTkButton(self.root, text="Make", command=self.make_timelapse, font=("Helvetica", 13, "bold"), text_color="black", corner_radius=8, width=200)
+        make_btn.pack(pady=20)
+
+    def browse_folder(self):
+        folder_selected = filedialog.askdirectory()
+        if folder_selected:
+            self.folder_path = folder_selected
+            messagebox.showinfo("Đã chọn", f"Đường dẫn:\n{self.folder_path}")
+
+    def make_timelapse(self):
+        if not self.folder_path:
+            messagebox.showwarning("Cảnh báo", "Vui lòng chọn thư mục ảnh trước.")
+            return
+
+        try:
+            fps = int(self.fps_entry.get())
+        except ValueError:
+            messagebox.showwarning("Lỗi", "FPS phải là một số nguyên.")
+            return
+
+        ffmpeg_path = get_ffmpeg_path()
+        output_file = os.path.join(self.folder_path, "timelapse.mp4")
+
+        if not os.path.exists(ffmpeg_path):
+            messagebox.showerror("Error", f"Không tìm thấy ffmpeg tại {ffmpeg_path}")
+            return
+
+        try:
+            subprocess.run([
+                ffmpeg_path,
+                "-y",  # Ghi đè file nếu đã tồn tại
+                "-framerate", str(fps),
+                "-pattern_type", "glob",
+                "-i", os.path.join(self.folder_path, "photo*.png"),
+                "-vf", "scale=1080:1920",
+                "-c:v", "libx264",
+                "-pix_fmt", "yuv420p",
+                output_file
+            ], check=True)
+            messagebox.showinfo("Thành công", f"Đã tạo video tại:\n{output_file}")
+            subprocess.run(["open", self.folder_path])
+        except subprocess.CalledProcessError:
+            messagebox.showerror("Lỗi", "Tạo video thất bại")
 
 def run():
-    root = tk.Tk()
-    root.title("Timelapse Generator")
-    root.geometry("400x200")
-
-    label = tk.Label(root, text="Chọn thư mục chứa ảnh photo*.png", font=("Arial", 14))
-    label.pack(pady=20)
-
-    btn = tk.Button(root, text="Chọn thư mục và tạo video", command=browse_and_run, font=("Arial", 12))
-    btn.pack()
-
+    root = ctk.CTk()
+    app = MakerLapseApp(root)
     root.mainloop()
+
+if __name__ == "__main__":
+    run()

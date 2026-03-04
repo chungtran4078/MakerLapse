@@ -3,7 +3,9 @@ name = "timelapse_gui"
 version = "0.1.0"
 description = "Tạo video timelapse từ ảnh bằng giao diện Tkinter"
 authors = [{ name = "Bạn", email = "you@example.com" }]
-dependencies = []
+dependencies = [
+    "customtkinter>=5.2.2",
+]
 
 [build-system]
 requires = ["setuptools", "wheel"]

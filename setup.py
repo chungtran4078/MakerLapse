@@ -4,7 +4,7 @@ APP = ['main.py']
 DATA_FILES = []
 OPTIONS = {
     'argv_emulation': False,
-    'packages': ['tkinter'],
+    'packages': ['tkinter', 'customtkinter'],
     'resources': ['src/resources/ffmpeg'],  # đúng đường dẫn
 }
 
