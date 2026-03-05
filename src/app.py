@@ -60,8 +60,13 @@ def create_file_list(image_paths, fps):
 def get_resource_path(filename):
     """Lấy đường dẫn resource, hỗ trợ cả dev và frozen (py2app/PyInstaller)."""
     if getattr(sys, 'frozen', False):
-        base_path = os.path.abspath(os.path.dirname(sys.argv[0]))
-        return os.path.join(base_path, filename)
+        # PyInstaller: resources extracted to sys._MEIPASS/resources/
+        base_path = getattr(sys, '_MEIPASS', os.path.abspath(os.path.dirname(sys.argv[0])))
+        path = os.path.join(base_path, 'resources', filename)
+        if os.path.exists(path):
+            return path
+        # Fallback: py2app puts resources next to executable
+        return os.path.join(os.path.abspath(os.path.dirname(sys.argv[0])), filename)
     else:
         return os.path.abspath(os.path.join("src/resources", filename))
 

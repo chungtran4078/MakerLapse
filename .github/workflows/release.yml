@@ -47,10 +47,11 @@ jobs:
         run: |
           mv dist/MakerLapse.exe dist/${{ matrix.artifact }}.exe
 
-      # macOS: zip the .app bundle
+      # macOS: ad-hoc sign + zip the .app bundle
       - name: Prepare artifact (macOS)
         if: runner.os == 'macOS'
         run: |
+          codesign --deep --force -s - dist/MakerLapse.app
           cd dist
           zip -r ${{ matrix.artifact }}.zip MakerLapse.app
 
