@@ -9,6 +9,7 @@ import re
 import tempfile
 import threading
 import webbrowser
+from .i18n import t
 
 APP_NAME = "Maker Lapse"
 APP_VERSION = "1.0.0"
@@ -66,7 +67,7 @@ class AboutDialog(ctk.CTkToplevel):
     """Custom About dialog cho macOS."""
     def __init__(self, parent, icon_image=None):
         super().__init__(parent)
-        self.title(f"About {APP_NAME}")
+        self.title(t("about_title"))
         self.resizable(False, False)
         self.transient(parent)
         self.grab_set()
@@ -141,13 +142,13 @@ class MakerLapseApp:
         AboutDialog(self.root, self.about_icon)
 
     def create_widgets(self):
-        title = ctk.CTkLabel(self.root, text="🎬 Maker Lapse", font=("Helvetica", 20, "bold"), text_color="#333")
+        title = ctk.CTkLabel(self.root, text=t("header"), font=("Helvetica", 20, "bold"), text_color="#333")
         title.pack(pady=(20, 10))
 
-        desc = ctk.CTkLabel(self.root, text="Chọn thư mục chứa ảnh (PNG, JPG, JPEG)", font=("Helvetica", 12), text_color="#555")
+        desc = ctk.CTkLabel(self.root, text=t("description"), font=("Helvetica", 12), text_color="#555")
         desc.pack(pady=5)
 
-        btn_browse = ctk.CTkButton(self.root, text="📁 Chọn thư mục", command=self.browse_folder, font=("Helvetica", 11), text_color="black", corner_radius=8, width=200)
+        btn_browse = ctk.CTkButton(self.root, text=t("browse_button"), command=self.browse_folder, font=("Helvetica", 11), text_color="black", corner_radius=8, width=200)
         btn_browse.pack(pady=5)
 
         self.folder_label = ctk.CTkLabel(self.root, text="", font=("Helvetica", 11), text_color="#007AFF", wraplength=450)
@@ -158,7 +159,7 @@ class MakerLapseApp:
 
         self.fps_var = ctk.IntVar(value=30)
 
-        fps_label = ctk.CTkLabel(fps_frame, text="FPS:", font=("Helvetica", 12), text_color="#333")
+        fps_label = ctk.CTkLabel(fps_frame, text=t("fps_label"), font=("Helvetica", 12), text_color="#333")
         fps_label.pack(side="left", padx=(0, 10))
 
         fps_24 = ctk.CTkRadioButton(fps_frame, text="24", variable=self.fps_var, value=24, font=("Helvetica", 12), width=60)
@@ -167,7 +168,7 @@ class MakerLapseApp:
         fps_30 = ctk.CTkRadioButton(fps_frame, text="30", variable=self.fps_var, value=30, font=("Helvetica", 12), width=60)
         fps_30.pack(side="left")
 
-        self.make_btn = ctk.CTkButton(self.root, text="Tạo Video", command=self.make_timelapse, font=("Helvetica", 13, "bold"), text_color="black", corner_radius=8, width=200)
+        self.make_btn = ctk.CTkButton(self.root, text=t("create_video_button"), command=self.make_timelapse, font=("Helvetica", 13, "bold"), text_color="black", corner_radius=8, width=200)
         self.make_btn.pack(pady=20)
 
         # Progress bar + status label (ẩn mặc định)
@@ -199,14 +200,14 @@ class MakerLapseApp:
         folder_selected = filedialog.askdirectory()
         if folder_selected:
             self.folder_path = folder_selected
-            self.folder_label.configure(text=f"Thư mục: {self.folder_path}")
+            self.folder_label.configure(text=t("folder_prefix", path=self.folder_path))
 
     def make_timelapse(self):
         if self.is_processing:
             return
 
         if not self.folder_path:
-            messagebox.showwarning("Cảnh báo", "Vui lòng chọn thư mục ảnh trước.")
+            messagebox.showwarning(t("warning_title"), t("warning_no_folder"), parent=self.root)
             return
 
         fps = self.fps_var.get()
@@ -215,14 +216,15 @@ class MakerLapseApp:
         image_paths = collect_images(self.folder_path)
         if not image_paths:
             messagebox.showwarning(
-                "Không tìm thấy ảnh",
-                "Thư mục không chứa ảnh PNG hoặc JPG nào."
+                t("warning_no_images_title"),
+                t("warning_no_images"),
+                parent=self.root
             )
             return
 
         ffmpeg_path = get_ffmpeg_path()
         if not os.path.exists(ffmpeg_path):
-            messagebox.showerror("Error", f"Không tìm thấy ffmpeg tại {ffmpeg_path}")
+            messagebox.showerror(t("error_title"), t("error_ffmpeg_not_found", path=ffmpeg_path), parent=self.root)
             return
 
         # Disable UI và hiện progress bar
@@ -230,10 +232,9 @@ class MakerLapseApp:
         self.make_btn.configure(state="disabled")
         self.progress_bar.set(0)
         self.progress_bar.pack(pady=(0, 5))
-        self.status_label.configure(text="Đang xử lý...")
+        self.status_label.configure(text=t("processing"))
         self.status_label.pack(pady=(0, 5))
-        if self.bmc_btn:
-            self.bmc_btn.pack(pady=(5, 10))
+        self.bmc_shown = False
 
         # Chạy ffmpeg trên background thread
         thread = threading.Thread(
@@ -280,7 +281,7 @@ class MakerLapseApp:
             if process.returncode == 0:
                 self.root.after(0, self._on_success, total_frames, output_file)
             else:
-                self.root.after(0, self._on_error, "Tạo video thất bại")
+                self.root.after(0, self._on_error, t("error_video_failed"))
 
         except Exception as e:
             self.root.after(0, self._on_error, str(e))
@@ -291,31 +292,35 @@ class MakerLapseApp:
     def _update_progress(self, progress, current_frame, total_frames):
         """Cập nhật progress bar (gọi từ main thread)."""
         self.progress_bar.set(progress)
-        self.status_label.configure(text=f"Đang xử lý: {current_frame}/{total_frames} frames ({int(progress * 100)}%)")
+        self.status_label.configure(text=t("processing_progress", current=current_frame, total=total_frames, percent=int(progress * 100)))
+        # Hiện Buy Me a Coffee khi progress >= 60%
+        if progress >= 0.6 and not self.bmc_shown and self.bmc_btn:
+            self.bmc_btn.pack(pady=(5, 10))
+            self.bmc_shown = True
 
     def _on_success(self, total_frames, output_file):
         """Xử lý khi ffmpeg hoàn thành (gọi từ main thread)."""
         self.progress_bar.set(1.0)
-        self.status_label.configure(text=f"Hoàn thành! {total_frames} frames")
+        self.status_label.configure(text=t("completed", total=total_frames))
         self._reset_ui()
         # Delay để progress bar kịp render 100% trước khi hiện popup
         self.root.after(500, self._show_success, total_frames, output_file)
 
     def _show_success(self, total_frames, output_file):
         """Hiện messagebox sau delay."""
-        self._hide_progress_ui()
         messagebox.showinfo(
-            "Thành công",
-            f"Đã tạo video từ {total_frames} ảnh tại:\n{output_file}"
+            t("success_title"),
+            t("success_message", total=total_frames, path=output_file),
+            parent=self.root
         )
         subprocess.Popen(["open", self.folder_path])
 
     def _on_error(self, error_msg):
         """Xử lý khi ffmpeg lỗi (gọi từ main thread)."""
-        self.status_label.configure(text="Lỗi!")
+        self.status_label.configure(text=t("error"))
         self._reset_ui()
         self._hide_progress_ui()
-        messagebox.showerror("Lỗi", error_msg)
+        messagebox.showerror(t("error_title"), error_msg, parent=self.root)
 
     def _reset_ui(self):
         """Re-enable UI sau khi xử lý xong."""
@@ -323,9 +328,11 @@ class MakerLapseApp:
         self.make_btn.configure(state="normal")
 
     def _hide_progress_ui(self):
-        """Ẩn progress bar và status label."""
+        """Ẩn progress bar, status label và BMC button."""
         self.progress_bar.pack_forget()
         self.status_label.pack_forget()
+        if self.bmc_btn:
+            self.bmc_btn.pack_forget()
 
 def run():
     root = ctk.CTk()
