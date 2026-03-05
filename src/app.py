@@ -1,7 +1,6 @@
 import customtkinter as ctk
 import tkinter as tk
 from tkinter import filedialog, messagebox
-from PIL import Image, ImageTk
 import subprocess
 import os
 import sys
@@ -12,7 +11,7 @@ import webbrowser
 from .i18n import t
 from . import ffmpeg_manager
 
-APP_NAME = "Maker Lapse"
+APP_NAME = "MakerLapse"
 APP_VERSION = "1.0.0"
 APP_COPYRIGHT = "© chungtran4078"
 
@@ -70,7 +69,22 @@ def open_folder(path):
     else:
         subprocess.Popen(['xdg-open', path])
 
-class AboutDialog(ctk.CTkToplevel):
+class LockedDialog(ctk.CTkToplevel):
+    """Base dialog không cho phép drag."""
+    def _lock_position(self, x, y):
+        self._locked_x = x
+        self._locked_y = y
+        self._check_position()
+
+    def _check_position(self):
+        try:
+            if self.winfo_x() != self._locked_x or self.winfo_y() != self._locked_y:
+                self.geometry(f"+{self._locked_x}+{self._locked_y}")
+            self.after(50, self._check_position)
+        except Exception:
+            pass  # Window đã bị destroy
+
+class AboutDialog(LockedDialog):
     """Custom About dialog cho macOS."""
     def __init__(self, parent, icon_image=None):
         super().__init__(parent)
@@ -78,11 +92,15 @@ class AboutDialog(ctk.CTkToplevel):
         self.resizable(False, False)
         self.transient(parent)
         self.grab_set()
+        # macOS: chỉ hiện nút đóng (đỏ), ẩn thu nhỏ (vàng) và phóng to (xanh)
+        if sys.platform == 'darwin':
+            self.tk.call("::tk::unsupported::MacWindowStyle", "style", self._w, "document", "closeBox")
 
         w, h = 300, 280
         x = parent.winfo_x() + (parent.winfo_width() - w) // 2
         y = parent.winfo_y() + (parent.winfo_height() - h) // 2
         self.geometry(f"{w}x{h}+{x}+{y}")
+        self._lock_position(x, y)
 
         # Icon
         if icon_image:
@@ -106,7 +124,7 @@ class AboutDialog(ctk.CTkToplevel):
         ok_btn.pack(pady=(5, 20))
 
 
-class FFmpegDownloadDialog(ctk.CTkToplevel):
+class FFmpegDownloadDialog(LockedDialog):
     """Dialog hiển thị tiến trình download ffmpeg."""
     def __init__(self, parent):
         super().__init__(parent)
@@ -116,14 +134,15 @@ class FFmpegDownloadDialog(ctk.CTkToplevel):
         self.grab_set()
         self.attributes('-topmost', True)
         self.protocol("WM_DELETE_WINDOW", lambda: None)
-        # macOS: dùng moveableModal style — bo tròn, không có nút đóng/thu nhỏ/phóng to
+        # macOS: modal style — bo tròn, không nút, không drag được
         if sys.platform == 'darwin':
-            self.tk.call("::tk::unsupported::MacWindowStyle", "style", self._w, "moveableModal", "")
+            self.tk.call("::tk::unsupported::MacWindowStyle", "style", self._w, "modal", "")
 
         w, h = 400, 120
         x = parent.winfo_x() + (parent.winfo_width() - w) // 2
         y = parent.winfo_y() + (parent.winfo_height() - h) // 2
         self.geometry(f"{w}x{h}+{x}+{y}")
+        self._lock_position(x, y)
 
         self.status_label = ctk.CTkLabel(self, text=t("downloading_ffmpeg"), font=("Helvetica", 12))
         self.status_label.pack(pady=(20, 10))
@@ -164,14 +183,13 @@ class MakerLapseApp:
         # Load icon
         self.icon_photo = None
         self.about_icon = None
-        icon_path = get_icon_path()
-        if os.path.exists(icon_path):
-            icon_img = Image.open(icon_path)
-            # Icon cho window
-            self.icon_photo = ImageTk.PhotoImage(icon_img.resize((64, 64)))
+        icon_64 = get_resource_path("icon_64.png")
+        icon_80 = get_resource_path("icon_80.png")
+        if os.path.exists(icon_64):
+            self.icon_photo = tk.PhotoImage(file=icon_64)
             self.root.iconphoto(False, self.icon_photo)
-            # Icon cho About dialog
-            self.about_icon = ctk.CTkImage(icon_img, size=(80, 80))
+        if os.path.exists(icon_80):
+            self.about_icon = tk.PhotoImage(file=icon_80)
 
         # Custom About menu trên macOS
         self._setup_macos_menu()
@@ -262,8 +280,7 @@ class MakerLapseApp:
         self.bmc_btn = None
         bmc_path = get_resource_path("buymeacoffee.png")
         if os.path.exists(bmc_path):
-            bmc_img = Image.open(bmc_path)
-            self.bmc_image = ctk.CTkImage(bmc_img, size=(180, 50))
+            self.bmc_image = tk.PhotoImage(file=bmc_path)
             self.bmc_btn = ctk.CTkButton(
                 self.root,
                 image=self.bmc_image,
@@ -271,8 +288,8 @@ class MakerLapseApp:
                 fg_color="transparent",
                 hover_color=("gray90", "gray20"),
                 command=lambda: webbrowser.open("https://buymeacoffee.com/chungtran4078"),
-                width=180,
-                height=50,
+                width=170,
+                height=48,
             )
 
     def browse_folder(self):

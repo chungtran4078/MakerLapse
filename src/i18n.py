@@ -4,11 +4,11 @@ LANGUAGE = "vi"
 TRANSLATIONS = {
     "en": {
         # Window / App
-        "app_title": "Maker Lapse",
-        "about_title": "About Maker Lapse",
+        "app_title": "MakerLapse",
+        "about_title": "About MakerLapse",
 
         # Main UI
-        "header": "🎬 Maker Lapse",
+        "header": "🎬 MakerLapse",
         "description": "Select a folder containing images (PNG, JPG, JPEG)",
         "browse_button": "📁 Select Folder",
         "folder_prefix": "Folder: {path}",
@@ -32,20 +32,20 @@ TRANSLATIONS = {
         "success_title": "Success",
         "success_message": "Created video from {total} images at:\n{path}",
 
-        # FFmpeg download
-        "downloading_ffmpeg": "Downloading ffmpeg (first time only)...",
-        "downloading_progress": "Downloading ffmpeg: {percent}%",
-        "download_complete": "ffmpeg ready!",
-        "download_failed": "Failed to download ffmpeg: {error}",
-        "platform_not_supported": "Your platform is not supported for automatic ffmpeg download.\nPlease install ffmpeg manually.",
+        # Plugin download
+        "downloading_ffmpeg": "Installing required plugin...",
+        "downloading_progress": "Downloading plugin: {percent}%",
+        "download_complete": "Plugin ready!",
+        "download_failed": "Failed to download plugin: {error}",
+        "platform_not_supported": "Your platform is not supported for automatic plugin download.\nPlease install ffmpeg manually.",
     },
     "zh": {
         # Window / App
-        "app_title": "Maker Lapse",
-        "about_title": "关于 Maker Lapse",
+        "app_title": "MakerLapse",
+        "about_title": "关于 MakerLapse",
 
         # Main UI
-        "header": "🎬 Maker Lapse",
+        "header": "🎬 MakerLapse",
         "description": "选择包含图片的文件夹 (PNG, JPG, JPEG)",
         "browse_button": "📁 选择文件夹",
         "folder_prefix": "文件夹: {path}",
@@ -69,20 +69,20 @@ TRANSLATIONS = {
         "success_title": "成功",
         "success_message": "已从 {total} 张图片创建视频：\n{path}",
 
-        # FFmpeg download
-        "downloading_ffmpeg": "正在下载 ffmpeg（仅首次）...",
-        "downloading_progress": "正在下载 ffmpeg: {percent}%",
-        "download_complete": "ffmpeg 已就绪!",
-        "download_failed": "ffmpeg 下载失败: {error}",
-        "platform_not_supported": "您的平台不支持自动下载 ffmpeg。\n请手动安装 ffmpeg。",
+        # Plugin download
+        "downloading_ffmpeg": "正在安装必要插件...",
+        "downloading_progress": "正在下载插件: {percent}%",
+        "download_complete": "插件已就绪!",
+        "download_failed": "插件下载失败: {error}",
+        "platform_not_supported": "您的平台不支持自动下载插件。\n请手动安装 ffmpeg。",
     },
     "vi": {
         # Window / App
-        "app_title": "Maker Lapse",
-        "about_title": "Giới thiệu Maker Lapse",
+        "app_title": "MakerLapse",
+        "about_title": "Giới thiệu MakerLapse",
 
         # Main UI
-        "header": "🎬 Maker Lapse",
+        "header": "🎬 MakerLapse",
         "description": "Chọn thư mục chứa ảnh (PNG, JPG, JPEG)",
         "browse_button": "📁 Chọn thư mục",
         "folder_prefix": "Thư mục: {path}",
@@ -106,12 +106,12 @@ TRANSLATIONS = {
         "success_title": "Thành công",
         "success_message": "Đã tạo video từ {total} ảnh tại:\n{path}",
 
-        # FFmpeg download
-        "downloading_ffmpeg": "Đang tải ffmpeg (chỉ lần đầu)...",
-        "downloading_progress": "Đang tải ffmpeg: {percent}%",
-        "download_complete": "ffmpeg sẵn sàng!",
-        "download_failed": "Tải ffmpeg thất bại: {error}",
-        "platform_not_supported": "Nền tảng của bạn không hỗ trợ tải tự động ffmpeg.\nVui lòng cài ffmpeg thủ công.",
+        # Plugin download
+        "downloading_ffmpeg": "Đang cài đặt plugin cần thiết...",
+        "downloading_progress": "Đang tải plugin: {percent}%",
+        "download_complete": "Plugin sẵn sàng!",
+        "download_failed": "Tải plugin thất bại: {error}",
+        "platform_not_supported": "Nền tảng của bạn không hỗ trợ tải tự động plugin.\nVui lòng cài ffmpeg thủ công.",
     },
 }
 

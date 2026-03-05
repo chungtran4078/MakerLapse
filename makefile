@@ -14,9 +14,9 @@ dmg:
 	rm -f dist/MakerLapse.dmg
 	rm -rf dist/dmg
 	mkdir -p dist/dmg
-	cp -R "dist/Maker Lapse.app" dist/dmg/
+	cp -R "dist/MakerLapse.app" dist/dmg/
 	ln -s /Applications dist/dmg/Applications
-	hdiutil create -volname "Maker Lapse" -srcfolder dist/dmg -ov -format UDZO dist/MakerLapse.dmg
+	hdiutil create -volname "MakerLapse" -srcfolder dist/dmg -ov -format UDZO dist/MakerLapse.dmg
 	rm -rf dist/dmg
 	@echo "✅ DMG created: dist/MakerLapse.dmg"
 

@@ -1,12 +1,12 @@
-# 🎬 Maker Lapse
+# 🎬 MakerLapse
 
 <p align="center">
-  <img src="src/resources/icon.png" width="128" alt="Maker Lapse Icon">
+  <img src="src/resources/icon.png" width="128" alt="MakerLapse Icon">
 </p>
 
-**Maker Lapse** — Ứng dụng macOS miễn phí giúp tạo video timelapse từ ảnh chỉ với vài cú click.
+**MakerLapse** — Ứng dụng macOS miễn phí giúp tạo video timelapse từ ảnh chỉ với vài cú click.
 
-**Maker Lapse** — A free macOS app to create timelapse videos from photos in just a few clicks.
+**MakerLapse** — A free macOS app to create timelapse videos from photos in just a few clicks.
 
 ---
 

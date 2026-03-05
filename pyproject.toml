@@ -5,7 +5,12 @@ description = "Tạo video timelapse từ ảnh bằng giao diện Tkinter"
 authors = [{ name = "chungtran4078" }]
 dependencies = [
     "customtkinter>=5.2.2",
-    "pillow>=12.1.1",
+]
+
+[dependency-groups]
+dev = [
+    "setuptools>=70,<71",
+    "py2app>=0.28,<0.28.9",
 ]
 
 [build-system]
