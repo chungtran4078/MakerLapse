@@ -40,7 +40,7 @@ Go to [**Releases**](../../releases) and download the latest version for your pl
 | Windows  | `MakerLapse-windows.exe` |
 | Linux    | `MakerLapse-linux` |
 
-> **macOS note:** On first launch, right-click the app → Open, then click "Open" in the dialog.
+> **macOS note:** On first launch, right-click the app → Open, then click "Open" in the dialog. If app still can't open, try to run `xattr -rd com.apple.quarantine MakerLapse.app`
 
 ---
 
@@ -59,16 +59,6 @@ make build
 # Build (cross-platform, PyInstaller)
 pyinstaller MakerLapse.spec
 ```
-
-### Release
-
-```bash
-./release.sh          # bump patch (1.0.0 → 1.0.1)
-./release.sh minor    # bump minor (1.0.0 → 1.1.0)
-./release.sh major    # bump major (1.0.0 → 2.0.0)
-```
-
-This will bump the version, commit, tag, and push. GitHub Actions will automatically build and create a release.
 
 ---
 

@@ -25,3 +25,9 @@ src/resources/ffmpeg
 .vscode/
 .idea/
 *.swp
+
+# Scripts
+release.sh
+bump_version.sh
+
+.github/
