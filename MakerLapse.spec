@@ -1,7 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 """
-PyInstaller spec file cho MakerLapse.
-Dùng cho cả macOS, Windows và Linux.
+PyInstaller spec file for MakerLapse.
+Supports macOS, Windows, and Linux.
 
 Usage:
     pyinstaller MakerLapse.spec
@@ -20,7 +20,7 @@ block_cipher = None
 is_mac = sys.platform == 'darwin'
 is_win = sys.platform == 'win32'
 
-# Icon theo platform
+# Icon per platform
 if is_mac:
     icon_file = 'src/resources/icon.icns'
 elif is_win:
@@ -28,7 +28,7 @@ elif is_win:
 else:
     icon_file = None
 
-# Resources cần bundle
+# Resources to bundle
 datas = [
     ('src/resources/icon.png', 'resources'),
     ('src/resources/icon_64.png', 'resources'),
@@ -36,7 +36,7 @@ datas = [
     ('src/resources/buymeacoffee.png', 'resources'),
 ]
 
-# Thêm icon files nếu có
+# Add icon files if available
 if os.path.exists('src/resources/icon.icns'):
     datas.append(('src/resources/icon.icns', 'resources'))
 if os.path.exists('src/resources/icon.ico'):
@@ -72,7 +72,7 @@ exe = EXE(
     bootloader_ignore_signals=False,
     strip=False,
     upx=True,
-    console=False,   # GUI app, không hiện terminal
+    console=False,   # GUI app, no terminal window
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
@@ -81,7 +81,7 @@ exe = EXE(
     icon=icon_file,
 )
 
-# macOS: tạo .app bundle
+# macOS: create .app bundle
 if is_mac:
     app = BUNDLE(
         exe,

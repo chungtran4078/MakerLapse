@@ -1,6 +1,6 @@
 """
-FFmpeg Manager - Auto-download và cache ffmpeg binary.
-Hỗ trợ macOS, Windows, Linux (x64, arm64).
+FFmpeg Manager - Auto-download and cache ffmpeg binary.
+Supports macOS, Windows, Linux (x64, arm64).
 """
 import os
 import sys
@@ -12,12 +12,12 @@ import urllib.request
 import shutil
 import tempfile
 
-# Thư mục cache
+# Cache directory
 FFMPEG_DIR = os.path.join(os.path.expanduser("~"), ".makerlapse", "bin")
 
-# Download URLs cho từng platform + architecture
+# Download URLs per platform + architecture
 DOWNLOAD_URLS = {
-    # macOS (evermeet.cx - universal binary, hỗ trợ cả Intel và Apple Silicon)
+    # macOS (evermeet.cx - universal binary, supports both Intel and Apple Silicon)
     ("darwin", "x86_64"):  "https://evermeet.cx/ffmpeg/getrelease/zip",
     ("darwin", "arm64"):   "https://evermeet.cx/ffmpeg/getrelease/zip",
 
@@ -29,7 +29,7 @@ DOWNLOAD_URLS = {
     ("linux", "aarch64"):  "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-arm64-static.tar.xz",
 }
 
-# Alias cho machine names khác nhau
+# Aliases for different machine names
 MACHINE_ALIASES = {
     "x86_64": "x86_64",
     "AMD64": "amd64",
@@ -39,20 +39,20 @@ MACHINE_ALIASES = {
 
 
 def get_ffmpeg_dir():
-    """Thư mục chứa ffmpeg binary."""
+    """Directory containing the ffmpeg binary."""
     return FFMPEG_DIR
 
 
 def get_ffmpeg_filename():
-    """Tên file ffmpeg theo OS."""
+    """FFmpeg filename for the current OS."""
     if sys.platform == "win32":
         return "ffmpeg.exe"
     return "ffmpeg"
 
 
 def get_ffmpeg_path():
-    """Đường dẫn đầy đủ tới ffmpeg binary."""
-    # Khi app đã frozen (py2app/PyInstaller), kiểm tra resource bundle trước
+    """Full path to the ffmpeg binary."""
+    # When app is frozen (py2app/PyInstaller), check resource bundle first
     if getattr(sys, 'frozen', False):
         base_path = os.path.abspath(os.path.dirname(sys.argv[0]))
         bundled = os.path.join(base_path, get_ffmpeg_filename())
@@ -63,13 +63,13 @@ def get_ffmpeg_path():
 
 
 def is_ffmpeg_available():
-    """Kiểm tra ffmpeg đã có và executable."""
+    """Check if ffmpeg is available and executable."""
     path = get_ffmpeg_path()
     return os.path.exists(path) and os.access(path, os.X_OK)
 
 
 def get_platform_key():
-    """Detect OS + architecture, trả về key cho DOWNLOAD_URLS."""
+    """Detect OS + architecture, return key for DOWNLOAD_URLS."""
     plat = sys.platform  # darwin, win32, linux
     machine = platform.machine()  # x86_64, arm64, AMD64, aarch64
 
@@ -84,7 +84,7 @@ def get_platform_key():
 
 
 def get_download_url():
-    """Lấy URL download ffmpeg cho platform hiện tại."""
+    """Get ffmpeg download URL for the current platform."""
     key = get_platform_key()
     if key is None:
         return None
@@ -93,16 +93,16 @@ def get_download_url():
 
 def download_ffmpeg(progress_callback=None):
     """
-    Download ffmpeg static build và lưu vào cache.
+    Download ffmpeg static build and save to cache.
 
     Args:
-        progress_callback: function(downloaded_bytes, total_bytes) - gọi để cập nhật progress
+        progress_callback: function(downloaded_bytes, total_bytes) - called to update progress
 
     Returns:
-        str: Đường dẫn tới ffmpeg binary
+        str: Path to the ffmpeg binary
 
     Raises:
-        RuntimeError: Nếu platform không được hỗ trợ hoặc download thất bại
+        RuntimeError: If platform is not supported or download failed
     """
     url = get_download_url()
     if url is None:
@@ -111,14 +111,14 @@ def download_ffmpeg(progress_callback=None):
             f"Platform not supported: {sys.platform} / {platform.machine()}"
         )
 
-    # Tạo thư mục cache
+    # Create cache directory
     os.makedirs(FFMPEG_DIR, exist_ok=True)
 
-    # Tạo thư mục tạm để download
+    # Create temp directory for download
     tmp_dir = tempfile.mkdtemp(prefix="makerlapse_dl_")
 
     try:
-        # Xác định tên file download
+        # Determine download filename
         if url.endswith(".tar.xz"):
             archive_name = "ffmpeg.tar.xz"
         else:
@@ -126,17 +126,17 @@ def download_ffmpeg(progress_callback=None):
 
         archive_path = os.path.join(tmp_dir, archive_name)
 
-        # Download với progress callback
+        # Download with progress callback
         _download_file(url, archive_path, progress_callback)
 
         # Extract ffmpeg binary
         ffmpeg_binary = _extract_ffmpeg(archive_path, tmp_dir)
 
-        # Copy tới cache dir
+        # Copy to cache directory
         dest_path = get_ffmpeg_path()
         shutil.copy2(ffmpeg_binary, dest_path)
 
-        # Chmod +x trên Unix
+        # Chmod +x on Unix
         if sys.platform != "win32":
             st = os.stat(dest_path)
             os.chmod(dest_path, st.st_mode | stat.S_IEXEC | stat.S_IXGRP | stat.S_IXOTH)
@@ -144,12 +144,12 @@ def download_ffmpeg(progress_callback=None):
         return dest_path
 
     finally:
-        # Dọn thư mục tạm
+        # Clean up temp directory
         shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
 def _download_file(url, dest_path, progress_callback=None):
-    """Download file từ URL với progress callback."""
+    """Download file from URL with progress callback."""
     req = urllib.request.Request(url, headers={"User-Agent": "MakerLapse/1.0"})
     response = urllib.request.urlopen(req)
 
@@ -170,24 +170,24 @@ def _download_file(url, dest_path, progress_callback=None):
 
 def _extract_ffmpeg(archive_path, extract_dir):
     """
-    Extract ffmpeg binary từ archive.
-    Trả về đường dẫn tới ffmpeg binary đã extract.
+    Extract ffmpeg binary from archive.
+    Returns path to the extracted ffmpeg binary.
     """
     ffmpeg_name = get_ffmpeg_filename()
 
     if archive_path.endswith(".zip"):
         with zipfile.ZipFile(archive_path, 'r') as zf:
-            # Tìm ffmpeg binary trong archive
+            # Find ffmpeg binary in archive
             for name in zf.namelist():
                 basename = os.path.basename(name)
                 if basename == ffmpeg_name:
-                    # Extract file cụ thể
+                    # Extract specific file
                     zf.extract(name, extract_dir)
                     return os.path.join(extract_dir, name)
 
-            # Nếu không tìm thấy trong subfolder, extract tất cả
+            # If not found in subfolder, extract all
             zf.extractall(extract_dir)
-            # Tìm lại
+            # Search again
             for root, dirs, files in os.walk(extract_dir):
                 if ffmpeg_name in files:
                     return os.path.join(root, ffmpeg_name)
@@ -199,7 +199,7 @@ def _extract_ffmpeg(archive_path, extract_dir):
                     tf.extract(member, extract_dir)
                     return os.path.join(extract_dir, member.name)
 
-            # Extract tất cả nếu không tìm thấy
+            # Extract all if not found
             tf.extractall(extract_dir)
             for root, dirs, files in os.walk(extract_dir):
                 if ffmpeg_name in files:

@@ -4,53 +4,75 @@
   <img src="src/resources/icon.png" width="128" alt="MakerLapse Icon">
 </p>
 
-**MakerLapse** — Ứng dụng macOS miễn phí giúp tạo video timelapse từ ảnh chỉ với vài cú click.
-
-**MakerLapse** — A free macOS app to create timelapse videos from photos in just a few clicks.
+A free, cross-platform app to create timelapse videos from photos in just a few clicks.
 
 ---
 
-## ✨ Tính năng / Features
+## ✨ Features
 
-🇻🇳 **Tiếng Việt**
-- Hỗ trợ ảnh **PNG, JPG, JPEG**
-- Tự động sắp xếp ảnh theo tên (natural sort) — không cần đặt tên theo pattern
-- Chọn **FPS 24 hoặc 30** phù hợp Reels, TikTok, YouTube Shorts
-- Giao diện đơn giản, gọn nhẹ, dễ sử dụng
-- Hiển thị **progress bar** realtime khi đang tạo video
-- Không cần cài thêm phần mềm — ffmpeg đã tích hợp sẵn
-
-🇺🇸 **English**
 - Supports **PNG, JPG, JPEG** images
 - Auto-sorts images by filename (natural sort) — no naming pattern required
 - Choose **24 or 30 FPS**, perfect for Reels, TikTok, YouTube Shorts
+- Select quality: **HD**, **Full HD**, or **2K**
 - Simple, lightweight, and easy-to-use interface
 - **Real-time progress bar** during video creation
-- No extra software needed — ffmpeg is bundled
+- No extra software needed — ffmpeg is auto-downloaded on first use
 
 ---
 
-## 🚀 Cách dùng / How to Use
+## 🚀 How to Use
 
-1. Mở app / Open the app
-2. Chọn thư mục chứa ảnh / Select the folder with your photos
-3. Chọn FPS (24 hoặc 30) / Pick FPS (24 or 30)
-4. Nhấn **"Tạo Video"** / Click **"Tạo Video"**
-5. Xong! Video `timelapse.mp4` sẽ được tạo trong thư mục ảnh / Done! `timelapse.mp4` will be created in your photo folder
+1. Open the app
+2. Select the folder containing your photos
+3. Pick FPS (24 or 30) and quality
+4. Click **"Create Video"**
+5. Done! `timelapse.mp4` will be created in your photo folder
 
 ---
 
 ## 📦 Download
 
-Tải file **MakerLapse.dmg**, mở và kéo app vào thư mục Applications.
+Go to [**Releases**](../../releases) and download the latest version for your platform:
 
-Download **MakerLapse.dmg**, open it, and drag the app to your Applications folder.
+| Platform | File |
+|----------|------|
+| macOS    | `MakerLapse-macos.zip` |
+| Windows  | `MakerLapse-windows.exe` |
+| Linux    | `MakerLapse-linux` |
+
+> **macOS note:** On first launch, right-click the app → Open, then click "Open" in the dialog.
 
 ---
 
-## ☕ Ủng hộ / Support
+## 🛠 Development
 
-Nếu bạn thấy app hữu ích, hãy mời tôi một ly cà phê nhé! 🙏
+```bash
+# Install dependencies
+uv sync
+
+# Run
+make run
+
+# Build (macOS, py2app)
+make build
+
+# Build (cross-platform, PyInstaller)
+pyinstaller MakerLapse.spec
+```
+
+### Release
+
+```bash
+./release.sh          # bump patch (1.0.0 → 1.0.1)
+./release.sh minor    # bump minor (1.0.0 → 1.1.0)
+./release.sh major    # bump major (1.0.0 → 2.0.0)
+```
+
+This will bump the version, commit, tag, and push. GitHub Actions will automatically build and create a release.
+
+---
+
+## ☕ Support
 
 If you find this app useful, consider buying me a coffee! 🙏
 
@@ -60,4 +82,4 @@ If you find this app useful, consider buying me a coffee! 🙏
 
 ## 📝 License
 
-Free to use. Made with ❤️ by **chungtran4078**
+[MIT](LICENSE) — Made with ❤️ by **chungtran4078**
