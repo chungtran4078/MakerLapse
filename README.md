@@ -16,7 +16,7 @@ A free, cross-platform app to create timelapse videos from photos in just a few 
 - Select quality: **HD**, **Full HD**, or **2K**
 - Simple, lightweight, and easy-to-use interface
 - **Real-time progress bar** during video creation
-- No extra software needed — ffmpeg is auto-downloaded on first use
+- No extra software needed
 
 ---
 

@@ -40,6 +40,11 @@ TRANSLATIONS = {
         "download_complete": "Plugin ready!",
         "download_failed": "Failed to download plugin: {error}",
         "platform_not_supported": "Your platform is not supported for automatic plugin download.\nPlease install ffmpeg manually.",
+
+        # Menu
+        "menu_about": "About MakerLapse",
+        "menu_buymeacoffee": "Buy Me a Coffee!",
+        "menu_github": "GitHub Repository",
     },
     "zh": {
         # Window / App
@@ -79,6 +84,11 @@ TRANSLATIONS = {
         "download_complete": "插件已就绪!",
         "download_failed": "插件下载失败: {error}",
         "platform_not_supported": "您的平台不支持自动下载插件。\n请手动安装 ffmpeg。",
+
+        # Menu
+        "menu_about": "关于 MakerLapse",
+        "menu_buymeacoffee": "请我喝杯咖啡!",
+        "menu_github": "GitHub 仓库",
     },
     "vi": {
         # Window / App
@@ -118,6 +128,11 @@ TRANSLATIONS = {
         "download_complete": "Plugin sẵn sàng!",
         "download_failed": "Tải plugin thất bại: {error}",
         "platform_not_supported": "Nền tảng của bạn không hỗ trợ tải tự động plugin.\nVui lòng cài ffmpeg thủ công.",
+
+        # Menu
+        "menu_about": "Giới thiệu MakerLapse",
+        "menu_buymeacoffee": "Mời tôi ly cà phê!",
+        "menu_github": "Kho mã nguồn GitHub",
     },
 }
 

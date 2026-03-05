@@ -245,9 +245,24 @@ class MakerLapseApp:
         thread.start()
 
     def _setup_macos_menu(self):
-        """Override macOS About menu."""
+        """Setup macOS app menu with About, Buy Me a Coffee, and GitHub links."""
         if sys.platform == 'darwin':
             self.root.createcommand('tkAboutDialog', self._show_about)
+
+            menubar = tk.Menu(self.root)
+            app_menu = tk.Menu(menubar, name='apple')
+            menubar.add_cascade(menu=app_menu)
+            app_menu.add_command(label=t('menu_about'), command=self._show_about)
+            app_menu.add_separator()
+            app_menu.add_command(
+                label=t('menu_buymeacoffee'),
+                command=lambda: webbrowser.open('https://buymeacoffee.com/chungtran4078')
+            )
+            app_menu.add_command(
+                label=t('menu_github'),
+                command=lambda: webbrowser.open('https://github.com/chungtran4078/MakerLapse')
+            )
+            self.root.config(menu=menubar)
 
     def _show_about(self):
         """Show custom About dialog."""
