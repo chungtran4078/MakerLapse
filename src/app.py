@@ -10,6 +10,7 @@ import tempfile
 import threading
 import webbrowser
 from .i18n import t
+from . import ffmpeg_manager
 
 APP_NAME = "Maker Lapse"
 APP_VERSION = "1.0.0"
@@ -57,11 +58,17 @@ def get_resource_path(filename):
     else:
         return os.path.abspath(os.path.join("src/resources", filename))
 
-def get_ffmpeg_path():
-    return get_resource_path("ffmpeg")
-
 def get_icon_path():
     return get_resource_path("icon.png")
+
+def open_folder(path):
+    """Mở thư mục trong file manager (cross-platform)."""
+    if sys.platform == 'darwin':
+        subprocess.Popen(['open', path])
+    elif sys.platform == 'win32':
+        subprocess.Popen(['explorer', path])
+    else:
+        subprocess.Popen(['xdg-open', path])
 
 class AboutDialog(ctk.CTkToplevel):
     """Custom About dialog cho macOS."""
@@ -99,6 +106,48 @@ class AboutDialog(ctk.CTkToplevel):
         ok_btn.pack(pady=(5, 20))
 
 
+class FFmpegDownloadDialog(ctk.CTkToplevel):
+    """Dialog hiển thị tiến trình download ffmpeg."""
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.title(t("downloading_ffmpeg"))
+        self.resizable(False, False)
+        self.transient(parent)
+        self.grab_set()
+        self.attributes('-topmost', True)
+        self.protocol("WM_DELETE_WINDOW", lambda: None)
+        # macOS: dùng moveableModal style — bo tròn, không có nút đóng/thu nhỏ/phóng to
+        if sys.platform == 'darwin':
+            self.tk.call("::tk::unsupported::MacWindowStyle", "style", self._w, "moveableModal", "")
+
+        w, h = 400, 120
+        x = parent.winfo_x() + (parent.winfo_width() - w) // 2
+        y = parent.winfo_y() + (parent.winfo_height() - h) // 2
+        self.geometry(f"{w}x{h}+{x}+{y}")
+
+        self.status_label = ctk.CTkLabel(self, text=t("downloading_ffmpeg"), font=("Helvetica", 12))
+        self.status_label.pack(pady=(20, 10))
+
+        self.progress_bar = ctk.CTkProgressBar(self, width=350)
+        self.progress_bar.set(0)
+        self.progress_bar.pack(pady=(0, 20))
+
+    def update_progress(self, progress, percent):
+        """Cập nhật progress bar và label."""
+        self.progress_bar.set(progress)
+        self.status_label.configure(text=t("downloading_progress", percent=percent))
+
+    def show_complete(self):
+        """Hiện hoàn thành rồi tự đóng."""
+        self.status_label.configure(text=t("download_complete"))
+        self.progress_bar.set(1.0)
+        self.after(800, self.destroy)
+
+    def show_error(self, error_msg):
+        """Hiện lỗi rồi cho phép đóng."""
+        self.status_label.configure(text=t("download_failed", error=error_msg))
+        self.protocol("WM_DELETE_WINDOW", self.destroy)  # Cho phép đóng
+
 class MakerLapseApp:
     def __init__(self, root):
         self.root = root
@@ -131,6 +180,38 @@ class MakerLapseApp:
         self.is_processing = False
 
         self.create_widgets()
+
+        # Kiểm tra ffmpeg khi khởi động
+        self.root.after(100, self._check_ffmpeg_on_startup)
+
+    def _check_ffmpeg_on_startup(self):
+        """Kiểm tra và download ffmpeg nếu chưa có khi app khởi động."""
+        if ffmpeg_manager.is_ffmpeg_available():
+            return
+
+        if ffmpeg_manager.get_download_url() is None:
+            messagebox.showwarning(t("warning_title"), t("platform_not_supported"), parent=self.root)
+            return
+
+        # Hiện download dialog
+        dialog = FFmpegDownloadDialog(self.root)
+
+        def download_worker():
+            try:
+                def on_progress(downloaded, total):
+                    if total > 0:
+                        progress = downloaded / total
+                        percent = int(progress * 100)
+                        self.root.after(0, dialog.update_progress, progress, percent)
+
+                ffmpeg_manager.download_ffmpeg(progress_callback=on_progress)
+                self.root.after(0, dialog.show_complete)
+
+            except Exception as e:
+                self.root.after(0, dialog.show_error, str(e))
+
+        thread = threading.Thread(target=download_worker, daemon=True)
+        thread.start()
 
     def _setup_macos_menu(self):
         """Override macOS About menu."""
@@ -222,10 +303,68 @@ class MakerLapseApp:
             )
             return
 
-        ffmpeg_path = get_ffmpeg_path()
-        if not os.path.exists(ffmpeg_path):
-            messagebox.showerror(t("error_title"), t("error_ffmpeg_not_found", path=ffmpeg_path), parent=self.root)
+        # Kiểm tra ffmpeg
+        if not ffmpeg_manager.is_ffmpeg_available():
+            # Kiểm tra platform có hỗ trợ không
+            if ffmpeg_manager.get_download_url() is None:
+                messagebox.showerror(t("error_title"), t("platform_not_supported"), parent=self.root)
+                return
+            # Download ffmpeg trước, sau đó tạo video
+            self._download_ffmpeg_then_make(image_paths, fps)
             return
+
+        # ffmpeg đã có, tạo video luôn
+        self._start_make_video(image_paths, fps)
+
+    def _download_ffmpeg_then_make(self, image_paths, fps):
+        """Download ffmpeg rồi tạo video sau khi xong."""
+        self.is_processing = True
+        self.make_btn.configure(state="disabled")
+        self.progress_bar.set(0)
+        self.progress_bar.pack(pady=(0, 5))
+        self.status_label.configure(text=t("downloading_ffmpeg"))
+        self.status_label.pack(pady=(0, 5))
+
+        def download_worker():
+            try:
+                def on_progress(downloaded, total):
+                    if total > 0:
+                        progress = downloaded / total
+                        percent = int(progress * 100)
+                        self.root.after(0, self._update_download_progress, progress, percent)
+
+                ffmpeg_manager.download_ffmpeg(progress_callback=on_progress)
+                # Download xong, tiếp tục tạo video
+                self.root.after(0, self._on_download_complete, image_paths, fps)
+
+            except Exception as e:
+                self.root.after(0, self._on_download_error, str(e))
+
+        thread = threading.Thread(target=download_worker, daemon=True)
+        thread.start()
+
+    def _update_download_progress(self, progress, percent):
+        """Cập nhật progress download ffmpeg."""
+        self.progress_bar.set(progress)
+        self.status_label.configure(text=t("downloading_progress", percent=percent))
+
+    def _on_download_complete(self, image_paths, fps):
+        """Download xong, bắt đầu tạo video."""
+        self.status_label.configure(text=t("download_complete"))
+        self.is_processing = False
+        self.make_btn.configure(state="normal")
+        # Reset progress rồi bắt đầu tạo video
+        self.root.after(500, lambda: self._start_make_video(image_paths, fps))
+
+    def _on_download_error(self, error_msg):
+        """Download thất bại."""
+        self._reset_ui()
+        self._hide_progress_ui()
+        messagebox.showerror(t("error_title"), t("download_failed", error=error_msg), parent=self.root)
+
+    def _start_make_video(self, image_paths, fps):
+        """Bắt đầu tạo video (ffmpeg đã sẵn sàng)."""
+        ffmpeg_path = ffmpeg_manager.get_ffmpeg_path()
 
         # Disable UI và hiện progress bar
         self.is_processing = True
@@ -313,7 +452,7 @@ class MakerLapseApp:
             t("success_message", total=total_frames, path=output_file),
             parent=self.root
         )
-        subprocess.Popen(["open", self.folder_path])
+        open_folder(self.folder_path)
 
     def _on_error(self, error_msg):
         """Xử lý khi ffmpeg lỗi (gọi từ main thread)."""

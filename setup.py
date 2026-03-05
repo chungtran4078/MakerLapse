@@ -5,7 +5,7 @@ DATA_FILES = []
 OPTIONS = {
     'argv_emulation': False,
     'packages': ['tkinter', 'customtkinter', 'PIL'],
-    'resources': ['src/resources/ffmpeg', 'src/resources/icon.png'],
+    'resources': ['src/resources/icon.png', 'src/resources/buymeacoffee.png'],
     'iconfile': 'src/resources/icon.icns',
     'plist': {
         'CFBundleName': 'Maker Lapse',

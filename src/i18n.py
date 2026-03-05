@@ -31,6 +31,13 @@ TRANSLATIONS = {
         "error_video_failed": "Video creation failed",
         "success_title": "Success",
         "success_message": "Created video from {total} images at:\n{path}",
+
+        # FFmpeg download
+        "downloading_ffmpeg": "Downloading ffmpeg (first time only)...",
+        "downloading_progress": "Downloading ffmpeg: {percent}%",
+        "download_complete": "ffmpeg ready!",
+        "download_failed": "Failed to download ffmpeg: {error}",
+        "platform_not_supported": "Your platform is not supported for automatic ffmpeg download.\nPlease install ffmpeg manually.",
     },
     "zh": {
         # Window / App
@@ -60,7 +67,14 @@ TRANSLATIONS = {
         "error_ffmpeg_not_found": "在 {path} 找不到 ffmpeg",
         "error_video_failed": "视频创建失败",
         "success_title": "成功",
-        "success_message": "已从 {total} 张图片创建视频:\n{path}",
+        "success_message": "已从 {total} 张图片创建视频：\n{path}",
+
+        # FFmpeg download
+        "downloading_ffmpeg": "正在下载 ffmpeg（仅首次）...",
+        "downloading_progress": "正在下载 ffmpeg: {percent}%",
+        "download_complete": "ffmpeg 已就绪!",
+        "download_failed": "ffmpeg 下载失败: {error}",
+        "platform_not_supported": "您的平台不支持自动下载 ffmpeg。\n请手动安装 ffmpeg。",
     },
     "vi": {
         # Window / App
@@ -91,6 +105,13 @@ TRANSLATIONS = {
         "error_video_failed": "Tạo video thất bại",
         "success_title": "Thành công",
         "success_message": "Đã tạo video từ {total} ảnh tại:\n{path}",
+
+        # FFmpeg download
+        "downloading_ffmpeg": "Đang tải ffmpeg (chỉ lần đầu)...",
+        "downloading_progress": "Đang tải ffmpeg: {percent}%",
+        "download_complete": "ffmpeg sẵn sàng!",
+        "download_failed": "Tải ffmpeg thất bại: {error}",
+        "platform_not_supported": "Nền tảng của bạn không hỗ trợ tải tự động ffmpeg.\nVui lòng cài ffmpeg thủ công.",
     },
 }
 

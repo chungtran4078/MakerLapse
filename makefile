@@ -19,3 +19,6 @@ dmg:
 	hdiutil create -volname "Maker Lapse" -srcfolder dist/dmg -ov -format UDZO dist/MakerLapse.dmg
 	rm -rf dist/dmg
 	@echo "✅ DMG created: dist/MakerLapse.dmg"
+
+clear-cache:
+	rm -rf ~/.makerlapse/bin && echo "Cache cleared"

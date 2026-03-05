@@ -18,6 +18,9 @@ venv/
 # macOS
 .DS_Store
 
+# FFmpeg binary (auto-downloaded, do not commit)
+src/resources/ffmpeg
+
 # Editor
 .vscode/
 .idea/
