@@ -8,6 +8,7 @@ import sys
 import re
 import tempfile
 import threading
+import webbrowser
 
 APP_NAME = "Maker Lapse"
 APP_VERSION = "1.0.0"
@@ -175,6 +176,23 @@ class MakerLapseApp:
 
         self.status_label = ctk.CTkLabel(self.root, text="", font=("Helvetica", 11), text_color="#555")
 
+        # Buy Me a Coffee button (ẩn mặc định, hiện cùng progress bar)
+        self.bmc_btn = None
+        bmc_path = get_resource_path("buymeacoffee.png")
+        if os.path.exists(bmc_path):
+            bmc_img = Image.open(bmc_path)
+            self.bmc_image = ctk.CTkImage(bmc_img, size=(180, 50))
+            self.bmc_btn = ctk.CTkButton(
+                self.root,
+                image=self.bmc_image,
+                text="",
+                fg_color="transparent",
+                hover_color=("gray90", "gray20"),
+                command=lambda: webbrowser.open("https://buymeacoffee.com/chungtran4078"),
+                width=180,
+                height=50,
+            )
+
     def browse_folder(self):
         if self.is_processing:
             return
@@ -214,6 +232,8 @@ class MakerLapseApp:
         self.progress_bar.pack(pady=(0, 5))
         self.status_label.configure(text="Đang xử lý...")
         self.status_label.pack(pady=(0, 5))
+        if self.bmc_btn:
+            self.bmc_btn.pack(pady=(5, 10))
 
         # Chạy ffmpeg trên background thread
         thread = threading.Thread(
@@ -283,6 +303,7 @@ class MakerLapseApp:
 
     def _show_success(self, total_frames, output_file):
         """Hiện messagebox sau delay."""
+        self._hide_progress_ui()
         messagebox.showinfo(
             "Thành công",
             f"Đã tạo video từ {total_frames} ảnh tại:\n{output_file}"
@@ -293,12 +314,18 @@ class MakerLapseApp:
         """Xử lý khi ffmpeg lỗi (gọi từ main thread)."""
         self.status_label.configure(text="Lỗi!")
         self._reset_ui()
+        self._hide_progress_ui()
         messagebox.showerror("Lỗi", error_msg)
 
     def _reset_ui(self):
         """Re-enable UI sau khi xử lý xong."""
         self.is_processing = False
         self.make_btn.configure(state="normal")
+
+    def _hide_progress_ui(self):
+        """Ẩn progress bar và status label."""
+        self.progress_bar.pack_forget()
+        self.status_label.pack_forget()
 
 def run():
     root = ctk.CTk()
