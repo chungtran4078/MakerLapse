@@ -10,9 +10,10 @@ import threading
 import webbrowser
 from .i18n import t
 from . import ffmpeg_manager
+from .version import __version__
 
 APP_NAME = "MakerLapse"
-APP_VERSION = "1.0.0"
+APP_VERSION = __version__
 APP_COPYRIGHT = "© chungtran4078"
 
 SUPPORTED_EXTENSIONS = {'.png', '.jpg', '.jpeg'}

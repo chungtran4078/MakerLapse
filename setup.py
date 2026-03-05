@@ -1,5 +1,10 @@
 from setuptools import setup
 
+# Read version from src/version.py
+_version_info = {}
+exec(open('src/version.py').read(), _version_info)
+APP_VERSION = _version_info['__version__']
+
 APP = ['main.py']
 DATA_FILES = []
 OPTIONS = {
@@ -16,8 +21,8 @@ OPTIONS = {
     'plist': {
         'CFBundleName': 'MakerLapse',
         'CFBundleDisplayName': 'MakerLapse',
-        'CFBundleVersion': '1.0.0',
-        'CFBundleShortVersionString': '1.0.0',
+        'CFBundleVersion': APP_VERSION,
+        'CFBundleShortVersionString': APP_VERSION,
         'NSHumanReadableCopyright': '© chungtran4078',
     },
 }
