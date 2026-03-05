@@ -17,6 +17,13 @@ APP_COPYRIGHT = "© chungtran4078"
 
 SUPPORTED_EXTENSIONS = {'.png', '.jpg', '.jpeg'}
 
+# Resolution: quality -> (width, height) — giữ nguyên tỉ lệ ảnh gốc, scale theo chiều ngắn
+QUALITY_MAP = {
+    "HD":      720,
+    "Full HD": 1080,
+    "2K":      1440,
+}
+
 def natural_sort_key(filename):
     """Sort key hỗ trợ natural sort: img2 < img10."""
     return [
@@ -175,7 +182,7 @@ class MakerLapseApp:
         self.root.configure(bg="#f2f4f8")
 
         # Căn giữa cửa sổ trên màn hình
-        w, h = 500, 400
+        w, h = 500, 450
         x = (self.root.winfo_screenwidth() - w) // 2
         y = (self.root.winfo_screenheight() - h) // 2
         self.root.geometry(f"{w}x{h}+{x}+{y}")
@@ -253,22 +260,38 @@ class MakerLapseApp:
         self.folder_label = ctk.CTkLabel(self.root, text="", font=("Helvetica", 11), text_color="#007AFF", wraplength=450)
         self.folder_label.pack(pady=(0, 5))
 
+        # FPS label
+        fps_label = ctk.CTkLabel(self.root, text=t("fps_label"), font=("Helvetica", 12), text_color="#333")
+        fps_label.pack(pady=(10, 2))
+
+        # FPS radio buttons
         fps_frame = ctk.CTkFrame(self.root, fg_color="transparent")
-        fps_frame.pack(pady=(15, 5), expand=False)
+        fps_frame.pack(pady=(0, 5), expand=False)
 
         self.fps_var = ctk.IntVar(value=30)
 
-        fps_label = ctk.CTkLabel(fps_frame, text=t("fps_label"), font=("Helvetica", 12), text_color="#333")
-        fps_label.pack(side="left", padx=(0, 10))
+        fps_24 = ctk.CTkRadioButton(fps_frame, text="24", variable=self.fps_var, value=24, font=("Helvetica", 12), width=50, radiobutton_width=16, radiobutton_height=16)
+        fps_24.pack(side="left", padx=(0, 8))
 
-        fps_24 = ctk.CTkRadioButton(fps_frame, text="24", variable=self.fps_var, value=24, font=("Helvetica", 12), width=60)
-        fps_24.pack(side="left", padx=(0, 10))
-
-        fps_30 = ctk.CTkRadioButton(fps_frame, text="30", variable=self.fps_var, value=30, font=("Helvetica", 12), width=60)
+        fps_30 = ctk.CTkRadioButton(fps_frame, text="30", variable=self.fps_var, value=30, font=("Helvetica", 12), width=50, radiobutton_width=16, radiobutton_height=16)
         fps_30.pack(side="left")
 
+        # Quality label
+        quality_label = ctk.CTkLabel(self.root, text=t("quality_label"), font=("Helvetica", 12), text_color="#333")
+        quality_label.pack(pady=(5, 2))
+
+        # Quality radio buttons
+        quality_frame = ctk.CTkFrame(self.root, fg_color="transparent")
+        quality_frame.pack(pady=(0, 5), expand=False)
+
+        self.quality_var = ctk.StringVar(value="Full HD")
+
+        for q in ["HD", "Full HD", "2K"]:
+            rb = ctk.CTkRadioButton(quality_frame, text=q, variable=self.quality_var, value=q, font=("Helvetica", 12), width=70, radiobutton_width=16, radiobutton_height=16)
+            rb.pack(side="left", padx=(0, 6))
+
         self.make_btn = ctk.CTkButton(self.root, text=t("create_video_button"), command=self.make_timelapse, font=("Helvetica", 13, "bold"), text_color="black", corner_radius=8, width=200)
-        self.make_btn.pack(pady=20)
+        self.make_btn.pack(pady=15)
 
         # Progress bar + status label (ẩn mặc định)
         self.progress_bar = ctk.CTkProgressBar(self.root, width=400)
@@ -309,6 +332,13 @@ class MakerLapseApp:
             return
 
         fps = self.fps_var.get()
+
+        # Lấy resolution từ chất lượng
+        quality = self.quality_var.get()
+        min_dim = QUALITY_MAP[quality]
+        self._video_width = -2
+        self._video_height = min_dim
+        # scale giữ nguyên tỉ lệ ảnh gốc: scale=-2:min_dim (đảm bảo chia hết 2 cho codec)
 
         # Thu thập và validate ảnh
         image_paths = collect_images(self.folder_path)
@@ -414,7 +444,7 @@ class MakerLapseApp:
                     "-f", "concat",
                     "-safe", "0",
                     "-i", filelist_path,
-                    "-vf", "scale=1080:1920",
+                    "-vf", f"scale={self._video_width}:{self._video_height}",
                     "-c:v", "libx264",
                     "-pix_fmt", "yuv420p",
                     output_file

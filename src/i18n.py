@@ -1,5 +1,5 @@
 # Supported languages: "en", "zh", "vi"
-LANGUAGE = "vi"
+LANGUAGE = "en"
 
 TRANSLATIONS = {
     "en": {
@@ -13,6 +13,8 @@ TRANSLATIONS = {
         "browse_button": "📁 Select Folder",
         "folder_prefix": "Folder: {path}",
         "fps_label": "FPS:",
+        "ratio_label": "Ratio:",
+        "quality_label": "Quality:",
         "create_video_button": "Create Video",
 
         # Progress
@@ -50,6 +52,8 @@ TRANSLATIONS = {
         "browse_button": "📁 选择文件夹",
         "folder_prefix": "文件夹: {path}",
         "fps_label": "FPS:",
+        "ratio_label": "比例:",
+        "quality_label": "质量:",
         "create_video_button": "创建视频",
 
         # Progress
@@ -87,6 +91,8 @@ TRANSLATIONS = {
         "browse_button": "📁 Chọn thư mục",
         "folder_prefix": "Thư mục: {path}",
         "fps_label": "FPS:",
+        "ratio_label": "Tỉ lệ:",
+        "quality_label": "Chất lượng:",
         "create_video_button": "Tạo Video",
 
         # Progress
