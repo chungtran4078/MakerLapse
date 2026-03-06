@@ -7,6 +7,10 @@
 A free, cross-platform app to create timelapse videos from photos in just a few clicks.
 
 ---
+<p align="center">
+  <img src="screenshots/screenshot.png" width="70%" alt="MakerLapse Screenshot">
+  <br/><span style="font-style: italic;">Screenshot</span>
+</p>
 
 ## ✨ Features
 
@@ -19,6 +23,10 @@ A free, cross-platform app to create timelapse videos from photos in just a few 
 - No extra software needed
 
 ---
+<p align="center">
+  <img src="screenshots/output.gif" width="50%" alt="MakerLapse Output">
+  <br/><span style="font-style: italic;">Output video</span>
+</p>
 
 ## 🚀 How to Use
 
