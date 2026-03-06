@@ -76,6 +76,10 @@ If you find this app useful, consider buying me a coffee! 🙏
 
 👉 [**Buy Me a Coffee**](https://buymeacoffee.com/chungtran4078)
 
+or Vietnam bank:
+
+<img src="https://img.vietqr.io/image/mbbank-1122227879-qr_only.jpg?addInfo=buy%20chungtran%20a%20coffee" width="150" alt="buy chungtran a coffee">
+
 ---
 
 ## 📝 License
