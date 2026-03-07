@@ -52,22 +52,21 @@ jobs:
       - name: Prepare artifact
         shell: bash
         run: |
+          mkdir -p release_artifact
           if [ "${{ runner.os }}" == "Windows" ]; then
-            mv dist/MakerLapse.exe dist/${{ matrix.artifact }}.exe
+            mv dist/MakerLapse.exe release_artifact/${{ matrix.artifact }}.exe
           elif [ "${{ runner.os }}" == "macOS" ]; then
             codesign --deep --force -s - dist/MakerLapse.app
-            cd dist && zip -r ../${{ matrix.artifact }}.zip MakerLapse.app && cd ..
+            cd dist && zip -r ../release_artifact/${{ matrix.artifact }}.zip MakerLapse.app && cd ..
           else
-            mv dist/MakerLapse dist/${{ matrix.artifact }}
+            mv dist/MakerLapse release_artifact/${{ matrix.artifact }}
           fi
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: |
-            dist/${{ matrix.artifact }}${{ matrix.ext }}
-            ${{ matrix.artifact }}.zip
+          path: release_artifact/*
 
   build-linux-arm64:
     runs-on: ubuntu-latest
