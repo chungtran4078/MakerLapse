@@ -14,13 +14,13 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            artifact: MakerLapse-windows
+            artifact: MakerLapse-windows-x64
             ext: .exe
           - os: macos-latest
-            artifact: MakerLapse-macos
+            artifact: MakerLapse-macos-x64
             ext: ""
           - os: ubuntu-latest
-            artifact: MakerLapse-linux
+            artifact: MakerLapse-linux-x64
             ext: ""
 
     runs-on: ${{ matrix.os }}
@@ -31,35 +31,35 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
+          # Build x64 để chạy được trên cả Intel và Apple Silicon (qua Rosetta 2)
+          architecture: 'x64'
           python-version: '3.12'
+
+      - name: Install system dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y python3-tk
 
       - name: Install dependencies
         run: |
-          pip install customtkinter pyinstaller
+          pip install . pyinstaller
 
       - name: Build with PyInstaller
         run: |
           pyinstaller MakerLapse.spec
+        shell: bash
 
-      # Windows: upload exe
-      - name: Prepare artifact (Windows)
-        if: runner.os == 'Windows'
+      # Prepare artifacts
+      - name: Prepare artifact
+        shell: bash
         run: |
-          mv dist/MakerLapse.exe dist/${{ matrix.artifact }}.exe
-
-      # macOS: ad-hoc sign + zip the .app bundle
-      - name: Prepare artifact (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          codesign --deep --force -s - dist/MakerLapse.app
-          cd dist
-          zip -r ${{ matrix.artifact }}.zip MakerLapse.app
-
-      # Linux: rename binary
-      - name: Prepare artifact (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          mv dist/MakerLapse dist/${{ matrix.artifact }}
+          if [ "${{ runner.os }}" == "Windows" ]; then
+            mv dist/MakerLapse.exe dist/${{ matrix.artifact }}.exe
+          elif [ "${{ runner.os }}" == "macOS" ]; then
+            codesign --deep --force -s - dist/MakerLapse.app
+            cd dist && zip -r ../${{ matrix.artifact }}.zip MakerLapse.app && cd ..
+          else
+            mv dist/MakerLapse dist/${{ matrix.artifact }}
+          fi
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -67,26 +67,44 @@ jobs:
           name: ${{ matrix.artifact }}
           path: |
             dist/${{ matrix.artifact }}${{ matrix.ext }}
-            dist/${{ matrix.artifact }}.zip
+            ${{ matrix.artifact }}.zip
+
+  build-linux-arm64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build on ARM64
+        uses: uraimo/run-on-arch-action@v2
+        with:
+          arch: aarch64
+          distro: ubuntu22.04
+          githubToken: ${{ github.token }}
+          install: |
+            apt-get update
+            apt-get install -y python3-pip python3-dev python3-tk
+            pip3 install . pyinstaller
+          run: |
+            pyinstaller MakerLapse.spec
+            mv dist/MakerLapse dist/MakerLapse-linux-arm64
+      
+      - name: Upload ARM64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MakerLapse-linux-arm64
+          path: dist/MakerLapse-linux-arm64
 
   release:
-    needs: build
+    needs: [build, build-linux-arm64]
     runs-on: ubuntu-latest
-
     steps:
       - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:
           path: artifacts
-
-      - name: List artifacts
-        run: find artifacts -type f
+          merge-multiple: true
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
-          files: |
-            artifacts/MakerLapse-windows/MakerLapse-windows.exe
-            artifacts/MakerLapse-macos/MakerLapse-macos.zip
-            artifacts/MakerLapse-linux/MakerLapse-linux
+          files: artifacts/*
