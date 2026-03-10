@@ -224,17 +224,25 @@ class MakerLapseApp:
     def _setup_linux_desktop_file(self):
         """Create a .desktop file on Linux to fix the missing taskbar icon issue."""
         try:
+            import shutil
             desktop_dir = os.path.expanduser("~/.local/share/applications")
+            icon_dir = os.path.expanduser("~/.local/share/icons")
             os.makedirs(desktop_dir, exist_ok=True)
-            desktop_path = os.path.join(desktop_dir, "makerlapse.desktop")
+            os.makedirs(icon_dir, exist_ok=True)
             
-            icon_path = get_resource_path("icon.png")
+            desktop_path = os.path.join(desktop_dir, "makerlapse.desktop")
+            icon_dest_path = os.path.join(icon_dir, "makerlapse.png")
+            
+            icon_src_path = get_resource_path("icon.png")
+            if os.path.exists(icon_src_path):
+                shutil.copy2(icon_src_path, icon_dest_path)
+                
             if getattr(sys, 'frozen', False):
                 exec_path = os.path.abspath(sys.argv[0])
             else:
                 exec_path = f"{sys.executable} {os.path.abspath(sys.argv[0])}"
                 
-            desktop_content = f"[Desktop Entry]\nVersion=1.0\nName={APP_NAME}\nExec={exec_path}\nIcon={icon_path}\nTerminal=false\nType=Application\nStartupWMClass=MakerLapse\nCategories=AudioVideo;Video;Utility;\n"
+            desktop_content = f"[Desktop Entry]\nVersion=1.0\nName={APP_NAME}\nExec={exec_path}\nIcon={icon_dest_path}\nTerminal=false\nType=Application\nStartupWMClass=MakerLapse\nCategories=AudioVideo;Video;Utility;\n"
             
             with open(desktop_path, "w") as f:
                 f.write(desktop_content)
@@ -360,6 +368,7 @@ class MakerLapseApp:
                 command=lambda: webbrowser.open("https://buymeacoffee.com/chungtran4078"),
                 width=170,
                 height=48,
+                cursor="hand2",
             )
 
     def browse_folder(self):
