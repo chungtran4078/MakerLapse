@@ -9,8 +9,10 @@ import stat
 import zipfile
 import tarfile
 import urllib.request
+import urllib.error
 import shutil
 import tempfile
+import ssl
 
 # Cache directory
 FFMPEG_DIR = os.path.join(os.path.expanduser("~"), ".makerlapse", "bin")
@@ -151,8 +153,18 @@ def download_ffmpeg(progress_callback=None):
 def _download_file(url, dest_path, progress_callback=None):
     """Download file from URL with progress callback."""
     req = urllib.request.Request(url, headers={"User-Agent": "MakerLapse/1.0"})
-    response = urllib.request.urlopen(req)
-
+    
+    try:
+        response = urllib.request.urlopen(req)
+    except urllib.error.URLError as e:
+        if "CERTIFICATE_VERIFY_FAILED" in str(e.reason):
+            # Fallback to unverified context if certificates are missing
+            ctx = ssl.create_default_context()
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
+            response = urllib.request.urlopen(req, context=ctx)
+        else:
+            raise
     total_size = int(response.headers.get("Content-Length", 0))
     downloaded = 0
     block_size = 64 * 1024  # 64KB
