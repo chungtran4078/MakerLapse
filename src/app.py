@@ -191,7 +191,7 @@ class MakerLapseApp:
         self.root.configure(bg="#f2f4f8")
 
         # Center window on screen
-        w, h = 500, 450
+        w, h = 500, 500
         x = (self.root.winfo_screenwidth() - w) // 2
         y = (self.root.winfo_screenheight() - h) // 2
         self.root.geometry(f"{w}x{h}+{x}+{y}")
@@ -203,7 +203,7 @@ class MakerLapseApp:
         icon_80 = get_resource_path("icon_80.png")
         if os.path.exists(icon_64):
             self.icon_photo = tk.PhotoImage(file=icon_64)
-            self.root.iconphoto(False, self.icon_photo)
+            self.root.iconphoto(True, self.icon_photo)
         if os.path.exists(icon_80):
             self.about_icon = tk.PhotoImage(file=icon_80)
 
