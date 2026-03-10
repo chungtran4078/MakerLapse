@@ -59,7 +59,7 @@ jobs:
             codesign --deep --force -s - dist/MakerLapse.app
             cd dist && zip -r ../release_artifact/${{ matrix.artifact }}.zip MakerLapse.app && cd ..
           else
-            mv dist/MakerLapse release_artifact/${{ matrix.artifact }}
+            cd dist && mv MakerLapse ${{ matrix.artifact }} && tar -czvf ../release_artifact/${{ matrix.artifact }}.tar.gz ${{ matrix.artifact }} && cd ..
           fi
 
       - name: Upload artifact
@@ -85,13 +85,13 @@ jobs:
           run: |
             pip3 install . pyinstaller
             pyinstaller MakerLapse.spec
-            mv dist/MakerLapse dist/MakerLapse-linux-arm64
+            cd dist && mv MakerLapse MakerLapse-linux-arm64 && tar -czvf MakerLapse-linux-arm64.tar.gz MakerLapse-linux-arm64
       
       - name: Upload ARM64 artifact
         uses: actions/upload-artifact@v4
         with:
           name: MakerLapse-linux-arm64
-          path: dist/MakerLapse-linux-arm64
+          path: dist/MakerLapse-linux-arm64.tar.gz
 
   release:
     needs: [build, build-linux-arm64]

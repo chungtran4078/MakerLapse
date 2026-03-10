@@ -190,6 +190,9 @@ class MakerLapseApp:
         self.root.resizable(False, False)
         self.root.configure(bg="#f2f4f8")
 
+        if sys.platform == "linux":
+            self._setup_linux_desktop_file()
+
         # Center window on screen
         w, h = 500, 500
         x = (self.root.winfo_screenwidth() - w) // 2
@@ -217,6 +220,26 @@ class MakerLapseApp:
 
         # Check ffmpeg on startup
         self.root.after(100, self._check_ffmpeg_on_startup)
+
+    def _setup_linux_desktop_file(self):
+        """Create a .desktop file on Linux to fix the missing taskbar icon issue."""
+        try:
+            desktop_dir = os.path.expanduser("~/.local/share/applications")
+            os.makedirs(desktop_dir, exist_ok=True)
+            desktop_path = os.path.join(desktop_dir, "makerlapse.desktop")
+            
+            icon_path = get_resource_path("icon.png")
+            if getattr(sys, 'frozen', False):
+                exec_path = os.path.abspath(sys.argv[0])
+            else:
+                exec_path = f"{sys.executable} {os.path.abspath(sys.argv[0])}"
+                
+            desktop_content = f"[Desktop Entry]\nVersion=1.0\nName={APP_NAME}\nExec={exec_path}\nIcon={icon_path}\nTerminal=false\nType=Application\nStartupWMClass=MakerLapse\nCategories=AudioVideo;Video;Utility;\n"
+            
+            with open(desktop_path, "w") as f:
+                f.write(desktop_content)
+        except Exception as e:
+            logger.warning(f"Could not create linux desktop file: {e}")
 
     def _check_ffmpeg_on_startup(self):
         """Check and download ffmpeg if not available on app startup."""
@@ -558,7 +581,7 @@ class MakerLapseApp:
             self.bmc_btn.pack_forget()
 
 def run():
-    root = ctk.CTk()
+    root = ctk.CTk(className="MakerLapse")
     app = MakerLapseApp(root)
     root.mainloop()
 
