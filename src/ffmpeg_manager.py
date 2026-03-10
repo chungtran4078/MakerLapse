@@ -13,6 +13,9 @@ import urllib.error
 import shutil
 import tempfile
 import ssl
+from .logger import get_logger
+
+logger = get_logger(__name__)
 
 # Cache directory
 FFMPEG_DIR = os.path.join(os.path.expanduser("~"), ".makerlapse", "bin")
@@ -143,7 +146,12 @@ def download_ffmpeg(progress_callback=None):
             st = os.stat(dest_path)
             os.chmod(dest_path, st.st_mode | stat.S_IEXEC | stat.S_IXGRP | stat.S_IXOTH)
 
+        logger.info(f"FFmpeg downloaded and installed at {dest_path}")
         return dest_path
+        
+    except Exception as e:
+        logger.exception("Error downloading or extracting FFmpeg")
+        raise
 
     finally:
         # Clean up temp directory
@@ -158,6 +166,7 @@ def _download_file(url, dest_path, progress_callback=None):
         response = urllib.request.urlopen(req)
     except urllib.error.URLError as e:
         if "CERTIFICATE_VERIFY_FAILED" in str(e.reason):
+            logger.warning("Certificate verify failed, falling back to unverified context.")
             # Fallback to unverified context if certificates are missing
             ctx = ssl.create_default_context()
             ctx.check_hostname = False

@@ -11,6 +11,9 @@ import webbrowser
 from .i18n import t
 from . import ffmpeg_manager
 from .version import __version__
+from .logger import get_logger
+
+logger = get_logger(__name__)
 
 APP_NAME = "MakerLapse"
 APP_VERSION = __version__
@@ -352,6 +355,8 @@ class MakerLapseApp:
             messagebox.showwarning(t("warning_title"), t("warning_no_folder"), parent=self.root)
             return
 
+        logger.info(f"Starting make_timelapse in folder: {self.folder_path}")
+
         fps = self.fps_var.get()
 
         # Get resolution from quality setting
@@ -426,6 +431,7 @@ class MakerLapseApp:
 
     def _on_download_error(self, error_msg):
         """Handle download failure."""
+        logger.error(f"FFmpeg download error: {error_msg}")
         self._reset_ui()
         self._hide_progress_ui()
         messagebox.showerror(t("error_title"), t("download_failed", error=error_msg), parent=self.root)
@@ -457,6 +463,8 @@ class MakerLapseApp:
         output_file = os.path.join(self.folder_path, "timelapse.mp4")
         filelist_path = create_file_list(image_paths, fps)
 
+        logger.info(f"Running FFmpeg: {ffmpeg_path} with {total_frames} frames, FPS: {fps}")
+
         try:
             process = subprocess.Popen(
                 [
@@ -475,8 +483,10 @@ class MakerLapseApp:
                 universal_newlines=True
             )
 
+            stderr_output = []
             # Parse stderr for progress
             for line in process.stderr:
+                stderr_output.append(line)
                 match = re.search(r'frame=\s*(\d+)', line)
                 if match:
                     current_frame = int(match.group(1))
@@ -486,11 +496,16 @@ class MakerLapseApp:
             process.wait()
 
             if process.returncode == 0:
+                logger.info(f"Video creation successful: {output_file}")
                 self.root.after(0, self._on_success, total_frames, output_file)
             else:
+                error_log = "".join(stderr_output)
+                logger.error(f"FFmpeg failed with return code {process.returncode}")
+                logger.error(f"FFmpeg stderr:\n{error_log}")
                 self.root.after(0, self._on_error, t("error_video_failed"))
 
         except Exception as e:
+            logger.exception("Exception occurred during _run_ffmpeg")
             self.root.after(0, self._on_error, str(e))
         finally:
             if os.path.exists(filelist_path):
@@ -524,6 +539,7 @@ class MakerLapseApp:
 
     def _on_error(self, error_msg):
         """Handle ffmpeg error (called from main thread)."""
+        logger.error(f"Error making video: {error_msg}")
         self.status_label.configure(text=t("error"))
         self._reset_ui()
         self._hide_progress_ui()
