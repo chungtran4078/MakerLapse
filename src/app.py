@@ -214,12 +214,19 @@ class MakerLapseApp:
                 logger.warning("Could not set AppUserModelID for Windows: %s", e)
 
         icon_64 = get_resource_path("icon_64.png")
+        icon_png = get_resource_path("icon.png")
         icon_80 = get_resource_path("icon_80.png")
         icon_ico = get_resource_path("icon.ico")
 
         try:
+            # Load standard .ico for windows title bar
             if sys.platform == "win32" and os.path.exists(icon_ico):
                 self.root.iconbitmap(icon_ico)
+            
+            # Use high-res PNG for taskbar icon to prevent blurriness on scaling
+            if os.path.exists(icon_png):
+                self.icon_photo = tk.PhotoImage(file=icon_png)
+                self.root.iconphoto(True, self.icon_photo)
             elif os.path.exists(icon_64):
                 self.icon_photo = tk.PhotoImage(file=icon_64)
                 self.root.iconphoto(True, self.icon_photo)
@@ -322,6 +329,11 @@ class MakerLapseApp:
         AboutDialog(self.root, self.about_icon)
 
     def create_widgets(self):
+        # logo_path = get_resource_path("logo.png")
+        # if os.path.exists(logo_path):
+        #     self.logo_image = tk.PhotoImage(file=logo_path)
+        #     title = ctk.CTkLabel(self.root, text="", image=self.logo_image)
+        # else:
         title = ctk.CTkLabel(self.root, text=t("header"), font=("Helvetica", 20, "bold"), text_color="#333")
         title.pack(pady=(20, 10))
 

@@ -16,6 +16,7 @@ OPTIONS = {
         'src/resources/icon_64.png',
         'src/resources/icon_80.png',
         'src/resources/buymeacoffee.png',
+        # 'src/resources/logo.png',
     ],
     'iconfile': 'src/resources/icon.icns',
     'plist': {

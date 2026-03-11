@@ -34,6 +34,7 @@ datas = [
     ('src/resources/icon_64.png', 'resources'),
     ('src/resources/icon_80.png', 'resources'),
     ('src/resources/buymeacoffee.png', 'resources'),
+    ('src/resources/logo.png', 'resources'),
 ]
 
 # Add icon files if available
