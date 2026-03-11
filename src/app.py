@@ -78,12 +78,13 @@ def get_icon_path():
 
 def open_folder(path):
     """Open folder in file manager (cross-platform)."""
+    norm_path = os.path.normpath(path)
     if sys.platform == 'darwin':
-        subprocess.Popen(['open', path])
+        subprocess.Popen(['open', norm_path])
     elif sys.platform == 'win32':
-        subprocess.Popen(['explorer', path])
+        os.startfile(norm_path)
     else:
-        subprocess.Popen(['xdg-open', path])
+        subprocess.Popen(['xdg-open', norm_path])
 
 class LockedDialog(ctk.CTkToplevel):
     """Base dialog that prevents dragging."""
@@ -202,11 +203,29 @@ class MakerLapseApp:
         # Load icon
         self.icon_photo = None
         self.about_icon = None
+        
+        # Windows taskbar icon fix
+        if sys.platform == "win32":
+            try:
+                import ctypes
+                myappid = f"chungtran4078.makerlapse.{APP_VERSION}"
+                ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
+            except Exception as e:
+                logger.warning("Could not set AppUserModelID for Windows: %s", e)
+
         icon_64 = get_resource_path("icon_64.png")
         icon_80 = get_resource_path("icon_80.png")
-        if os.path.exists(icon_64):
-            self.icon_photo = tk.PhotoImage(file=icon_64)
-            self.root.iconphoto(True, self.icon_photo)
+        icon_ico = get_resource_path("icon.ico")
+
+        try:
+            if sys.platform == "win32" and os.path.exists(icon_ico):
+                self.root.iconbitmap(icon_ico)
+            elif os.path.exists(icon_64):
+                self.icon_photo = tk.PhotoImage(file=icon_64)
+                self.root.iconphoto(True, self.icon_photo)
+        except Exception as e:
+            logger.warning("Could not load window icon: %s", e)
+
         if os.path.exists(icon_80):
             self.about_icon = tk.PhotoImage(file=icon_80)
 
@@ -498,6 +517,10 @@ class MakerLapseApp:
         logger.info(f"Running FFmpeg: {ffmpeg_path} with {total_frames} frames, FPS: {fps}")
 
         try:
+            kwargs = {}
+            if sys.platform == "win32":
+                kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+
             process = subprocess.Popen(
                 [
                     ffmpeg_path,
@@ -512,7 +535,8 @@ class MakerLapseApp:
                 ],
                 stderr=subprocess.PIPE,
                 stdout=subprocess.PIPE,
-                universal_newlines=True
+                universal_newlines=True,
+                **kwargs
             )
 
             stderr_output = []
@@ -562,9 +586,10 @@ class MakerLapseApp:
 
     def _show_success(self, total_frames, output_file):
         """Show success messagebox after delay."""
+        norm_output = os.path.normpath(output_file)
         messagebox.showinfo(
             t("success_title"),
-            t("success_message", total=total_frames, path=output_file),
+            t("success_message", total=total_frames, path=norm_output),
             parent=self.root
         )
         open_folder(self.folder_path)
