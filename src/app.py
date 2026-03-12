@@ -219,12 +219,13 @@ class MakerLapseApp:
         icon_ico = get_resource_path("icon.ico")
 
         try:
-            # Load standard .ico for windows title bar
             if sys.platform == "win32" and os.path.exists(icon_ico):
+                # On Windows, use .ico which contains multiple resolutions
+                # (16, 32, 48, 64, 128, 256) for crisp display at all sizes.
+                # Do NOT call iconphoto after this — it overrides the multi-res
+                # ICO with a single-res PNG, causing blurry taskbar icons.
                 self.root.iconbitmap(icon_ico)
-            
-            # Use high-res PNG for taskbar icon to prevent blurriness on scaling
-            if os.path.exists(icon_png):
+            elif os.path.exists(icon_png):
                 self.icon_photo = tk.PhotoImage(file=icon_png)
                 self.root.iconphoto(True, self.icon_photo)
             elif os.path.exists(icon_64):
