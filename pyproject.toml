@@ -1,6 +1,6 @@
 [project]
 name = "maker-lapse"
-version = "1.0.15"
+version = "1.0.16"
 description = "Create timelapse videos from images with a Tkinter GUI"
 authors = [{ name = "chungtran4078" }]
 dependencies = [
