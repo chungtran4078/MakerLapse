@@ -628,6 +628,14 @@ class MakerLapseApp:
             self.bmc_btn.pack_forget()
 
 def run():
+    # Enable DPI awareness on Windows for crisp rendering on high-DPI displays
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        except Exception:
+            pass
+
     root = ctk.CTk(className="MakerLapse")
     app = MakerLapseApp(root)
     root.mainloop()
