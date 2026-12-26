@@ -5,6 +5,7 @@ description = "Create timelapse videos from images with a Qt GUI"
 requires-python = ">=3.10,<3.14"
 authors = [{ name = "chungtran4078" }]
 dependencies = [
+    "certifi",
     # 6.10 and later need a newer macOS than 12
     "PySide6-Essentials>=6.8,<6.10",
 ]
