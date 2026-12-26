@@ -21,6 +21,7 @@ LANGUAGES = {
     "zh": "简体中文",
     "ja": "日本語",
     "ko": "한국어",
+    "ru": "Русский",
 }
 
 TRANSLATIONS = {
@@ -255,6 +256,51 @@ TRANSLATIONS = {
         "version": "버전 {version}",
         "close": "닫기",
         "buymeacoffee": "커피 한 잔 사주기",
+        "github": "GitHub",
+    },
+    "ru": {
+        "photos_label": "Фотографии",
+        "no_folder": "Папка не выбрана",
+        "formats_hint": "PNG, JPG или JPEG, по имени файла",
+        "photo_count": "Фото: {count}",
+        "choose_folder": "Выбрать папку",
+        "change_folder": "Сменить папку",
+
+        "preview_empty_title": "Превратите папку с фото в таймлапс",
+        "preview_empty_hint": "Перетащите папку сюда или нажмите, чтобы выбрать",
+        "drop_hint": "Отпустите, чтобы открыть эту папку",
+        "preview_failed": "Не удалось прочитать эти фотографии",
+        "play_pause": "Воспроизвести или приостановить",
+        "no_images_title": "В этой папке нет фотографий",
+        "no_images_hint": "Выберите папку с файлами PNG или JPG",
+        "frame_of": "Фото {current} из {total}",
+
+        "fps_label": "Кадров в секунду",
+        "quality_label": "Качество",
+        "length_label": "Длина видео",
+        "seconds": "{value} с",
+
+        "create_video": "Создать видео",
+        "creating": "Создание… {percent}%",
+        "output_hint": "timelapse.mp4 сохранится в папке с фото",
+        "saved": "Сохранено как timelapse.mp4",
+        "show_in_folder": "Открыть папку",
+
+        "error_title": "Ошибка",
+        "error_video_failed": "Не удалось создать видео. Подробности в файле ~/.makerlapse/app.log",
+
+        "downloading_ffmpeg": "Установка видеокодировщика…",
+        "downloading_progress": "Загрузка видеокодировщика: {percent}%",
+        "download_complete": "Видеокодировщик готов",
+        "download_failed": "Не удалось загрузить видеокодировщик: {error}",
+        "platform_not_supported": "На этой платформе видеокодировщик нельзя установить автоматически.\nУстановите ffmpeg вручную.",
+
+        "menu_file": "Файл",
+        "menu_help": "Справка",
+        "about": "О программе MakerLapse",
+        "version": "Версия {version}",
+        "close": "Закрыть",
+        "buymeacoffee": "Угостить кофе",
         "github": "GitHub",
     },
 }

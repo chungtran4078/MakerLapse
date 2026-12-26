@@ -28,7 +28,7 @@
 - **Drag and drop.** Drop a folder on the window. Photos are sorted by filename, and `img2` comes before `img10`.
 - **24 or 30 FPS** in **HD**, **Full HD** or **2K**, always in the original aspect ratio.
 - **Progress you can see.** The film strip lights up as your photos are encoded.
-- **Five languages:** English, Tiếng Việt, 简体中文, 日本語 and 한국어.
+- **Six languages:** English, Tiếng Việt, 简体中文, 日本語, 한국어 and Русский.
 - **Light and dark mode**, following your system.
 
 <table>
@@ -94,7 +94,7 @@ The video is saved as `timelapse.mp4` in the photo folder. An existing `timelaps
 MakerLapse starts in your system language. Change it any time from the menu in the top right corner.
 
 <p align="center">
-  <img src="screenshots/languages.png" width="800" alt="MakerLapse in Vietnamese, Chinese, Japanese and Korean">
+  <img src="screenshots/languages.png" width="800" alt="MakerLapse in English, Vietnamese, Chinese, Japanese, Korean and Russian">
 </p>
 
 To add a language, copy the `en` block in [`src/i18n.py`](src/i18n.py), translate it, and add its name to `LANGUAGES`.
