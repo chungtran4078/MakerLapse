@@ -2,6 +2,7 @@
 FFmpeg Manager - Auto-download and cache ffmpeg binary.
 Supports macOS, Windows, Linux (x64, arm64).
 """
+import hashlib
 import os
 import sys
 import platform
@@ -9,10 +10,12 @@ import stat
 import zipfile
 import tarfile
 import urllib.request
-import urllib.error
 import shutil
 import tempfile
 import ssl
+
+import certifi
+
 from .logger import get_logger
 
 logger = get_logger(__name__)
@@ -22,9 +25,9 @@ FFMPEG_DIR = os.path.join(os.path.expanduser("~"), ".makerlapse", "bin")
 
 # Download URLs per platform + architecture
 DOWNLOAD_URLS = {
-    # macOS (evermeet.cx - universal binary, supports both Intel and Apple Silicon)
-    ("darwin", "x86_64"):  "https://evermeet.cx/ffmpeg/getrelease/zip",
-    ("darwin", "arm64"):   "https://evermeet.cx/ffmpeg/getrelease/zip",
+    # macOS (imageio-ffmpeg 0.8.2 on PyPI - a wheel is a zip with the static binary inside)
+    ("darwin", "x86_64"):  "https://files.pythonhosted.org/packages/9a/ba/3fec33193ac1ac28eb1a096d753955fa1db6cb09affc9eb935f3f6abbb2f/imageio_ffmpeg-0.8.2-py3-none-macosx_10_13_x86_64.whl",
+    ("darwin", "arm64"):   "https://files.pythonhosted.org/packages/dc/4d/6dd3d55215c69761ffcdd5042ac761cc8b70f2777f363e0e7850336523d0/imageio_ffmpeg-0.8.2-py3-none-macosx_12_0_arm64.whl",
 
     # Windows (BtbN GitHub releases)
     ("win32", "amd64"):    "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip",
@@ -32,6 +35,13 @@ DOWNLOAD_URLS = {
     # Linux (johnvansickle.com static builds)
     ("linux", "x86_64"):   "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz",
     ("linux", "aarch64"):  "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-arm64-static.tar.xz",
+}
+
+# Expected SHA-256 of downloads that never change. The Windows and Linux URLs
+# always point to the latest build, so they cannot be pinned.
+SHA256 = {
+    ("darwin", "x86_64"):  "f9cbd6416cf0238f0e94167d91b3326b22d4588eeae1fd788c2e7cac9fc0c7c5",
+    ("darwin", "arm64"):   "113f7c0b6ea4bbc67005ddb0d8b63ed27a35b01c13c79ea9c459442f627aa4f3",
 }
 
 # Aliases for different machine names
@@ -57,7 +67,7 @@ def get_ffmpeg_filename():
 
 def get_ffmpeg_path():
     """Full path to the ffmpeg binary."""
-    # When app is frozen (py2app/PyInstaller), check resource bundle first
+    # When app is frozen (PyInstaller), check resource bundle first
     if getattr(sys, 'frozen', False):
         base_path = os.path.abspath(os.path.dirname(sys.argv[0]))
         bundled = os.path.join(base_path, get_ffmpeg_filename())
@@ -133,6 +143,7 @@ def download_ffmpeg(progress_callback=None):
 
         # Download with progress callback
         _download_file(url, archive_path, progress_callback)
+        _verify_checksum(archive_path, SHA256.get(get_platform_key()))
 
         # Extract ffmpeg binary
         ffmpeg_binary = _extract_ffmpeg(archive_path, tmp_dir)
@@ -161,19 +172,11 @@ def download_ffmpeg(progress_callback=None):
 def _download_file(url, dest_path, progress_callback=None):
     """Download file from URL with progress callback."""
     req = urllib.request.Request(url, headers={"User-Agent": "MakerLapse/1.0"})
-    
-    try:
-        response = urllib.request.urlopen(req)
-    except urllib.error.URLError as e:
-        if "CERTIFICATE_VERIFY_FAILED" in str(e.reason):
-            logger.warning("Certificate verify failed, falling back to unverified context.")
-            # Fallback to unverified context if certificates are missing
-            ctx = ssl.create_default_context()
-            ctx.check_hostname = False
-            ctx.verify_mode = ssl.CERT_NONE
-            response = urllib.request.urlopen(req, context=ctx)
-        else:
-            raise
+
+    # Packaged apps often cannot find the system certificates, so add certifi's
+    context = ssl.create_default_context()
+    context.load_verify_locations(certifi.where())
+    response = urllib.request.urlopen(req, context=context)
     total_size = int(response.headers.get("Content-Length", 0))
     downloaded = 0
     block_size = 64 * 1024  # 64KB
@@ -189,6 +192,18 @@ def _download_file(url, dest_path, progress_callback=None):
                 progress_callback(downloaded, total_size)
 
 
+def _verify_checksum(path, expected):
+    """Raise if the file does not match its expected SHA-256."""
+    if expected is None:
+        return
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(chunk)
+    if digest.hexdigest() != expected:
+        raise RuntimeError("Downloaded file does not match its checksum")
+
+
 def _extract_ffmpeg(archive_path, extract_dir):
     """
     Extract ffmpeg binary from archive.
@@ -197,11 +212,12 @@ def _extract_ffmpeg(archive_path, extract_dir):
     ffmpeg_name = get_ffmpeg_filename()
 
     if archive_path.endswith(".zip"):
+        # PyPI wheels name the binary like "ffmpeg-macos-aarch64-v9.0"
         with zipfile.ZipFile(archive_path, 'r') as zf:
             # Find ffmpeg binary in archive
             for name in zf.namelist():
                 basename = os.path.basename(name)
-                if basename == ffmpeg_name:
+                if basename == ffmpeg_name or basename.startswith("ffmpeg-macos-"):
                     # Extract specific file
                     zf.extract(name, extract_dir)
                     return os.path.join(extract_dir, name)

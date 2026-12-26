@@ -1,16 +1,18 @@
 [project]
 name = "maker-lapse"
 version = "1.0.19"
-description = "Create timelapse videos from images with a Tkinter GUI"
+description = "Create timelapse videos from images with a Qt GUI"
+requires-python = ">=3.10,<3.14"
 authors = [{ name = "chungtran4078" }]
 dependencies = [
-    "customtkinter>=5.2.2",
+    "certifi",
+    # 6.10 and later need a newer macOS than 12
+    "PySide6-Essentials>=6.8,<6.10",
 ]
 
 [dependency-groups]
 dev = [
-    "setuptools>=70,<71",
-    "py2app>=0.28,<0.28.9",
+    "pyinstaller>=6.11",
 ]
 
 [build-system]
@@ -20,6 +22,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 packages = ["src"]
+
+[tool.setuptools.package-data]
+src = ["resources/*"]
 
 [project.scripts]
 maker-lapse = "src.app:run"
