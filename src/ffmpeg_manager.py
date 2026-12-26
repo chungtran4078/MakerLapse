@@ -57,7 +57,7 @@ def get_ffmpeg_filename():
 
 def get_ffmpeg_path():
     """Full path to the ffmpeg binary."""
-    # When app is frozen (py2app/PyInstaller), check resource bundle first
+    # When app is frozen (PyInstaller), check resource bundle first
     if getattr(sys, 'frozen', False):
         base_path = os.path.abspath(os.path.dirname(sys.argv[0]))
         bundled = os.path.join(base_path, get_ffmpeg_filename())

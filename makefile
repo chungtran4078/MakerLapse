@@ -1,14 +1,17 @@
-.PHONY: run install build dmg
+.PHONY: run install build dmg icons clear-cache
 
 run:
-	.venv/bin/python main.py
+	uv run python main.py
 
 install:
 	uv sync
 
 build:
 	rm -rf build dist
-	.venv/bin/python setup.py py2app
+	uv run pyinstaller --noconfirm MakerLapse.spec
+
+icons:
+	uv run --with pillow tools/make_icons.py
 
 dmg:
 	rm -f dist/MakerLapse.dmg
