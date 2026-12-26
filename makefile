@@ -1,10 +1,13 @@
-.PHONY: run install build dmg icons clear-cache
+.PHONY: run install test build dmg icons clear-cache
 
 run:
 	uv run python main.py
 
 install:
 	uv sync
+
+test:
+	uv run python tests/smoke.py build/screens
 
 build:
 	rm -rf build dist

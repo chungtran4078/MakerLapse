@@ -47,7 +47,8 @@ Get the latest version from [**Releases**](../../releases/latest):
 
 | Platform | File |
 |----------|------|
-| macOS 12 or later | `MakerLapse-macos-x64.zip` (Intel, and Apple silicon through Rosetta 2) |
+| macOS 12 or later, Apple silicon | `MakerLapse-macos-arm64.zip` |
+| macOS 12 or later, Intel | `MakerLapse-macos-x64.zip` |
 | Windows 10 or later | `MakerLapse-windows-x64.exe` |
 | Linux x64 | `MakerLapse-linux-x64.tar.gz` |
 | Linux ARM64 | `MakerLapse-linux-arm64.tar.gz` |
@@ -91,6 +92,7 @@ make install   # install dependencies
 make run       # run the app
 make build     # build with PyInstaller into dist/
 make dmg       # macOS: package the build as a .dmg
+make test      # create a real video through the app
 make icons     # regenerate every icon from src/logo.py
 ```
 
