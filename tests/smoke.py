@@ -68,6 +68,16 @@ def main(out):
 
     assert wait(180, lambda: window.encoder_state != "downloading"), "ffmpeg download timed out"
     assert window.encoder_state == "ready", window.encoder_status
+
+    # A failed attempt reports the problem and leaves the preview usable
+    window.create_video()
+    assert wait(30, lambda: window.encoder._process), "ffmpeg did not start"
+    window.encoder.stop()
+    assert wait(30, lambda: window.state == "ready"), "the app did not recover from a failure"
+    assert len(errors) == 1, errors
+    assert window.player.play_button.isEnabled(), "the play button stayed disabled after a failure"
+    errors.clear()
+
     window.create_video()
     assert wait(120, lambda: window.state != "busy"), "video creation timed out"
     assert window.state == "done", errors

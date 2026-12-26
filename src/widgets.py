@@ -323,8 +323,7 @@ class Player(QFrame):
         self._locked = locked
         self._set_playing(False)
         self._glide.stop()
-        if locked:
-            self.seek(0)
+        self.seek(0 if locked else self._position)  # Also updates the play button
 
     def glide_to(self, position):
         """Move smoothly to a position, used for encoding progress."""
