@@ -18,7 +18,7 @@ from src import ffmpeg_manager as manager  # noqa: E402
 buffer = io.BytesIO()
 with zipfile.ZipFile(buffer, "w") as archive:
     archive.writestr("imageio_ffmpeg/binaries/README.md", "not this one")
-    archive.writestr(f"imageio_ffmpeg/binaries/{manager.get_ffmpeg_filename()}", "the binary")
+    archive.writestr("imageio_ffmpeg/binaries/ffmpeg-test-v1.0", "the binary")
 WHEEL = buffer.getvalue()
 
 script = []    # What the server does with each request, in order
