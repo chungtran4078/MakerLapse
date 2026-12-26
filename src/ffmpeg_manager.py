@@ -8,7 +8,8 @@ import sys
 import platform
 import stat
 import zipfile
-import tarfile
+import time
+import urllib.error
 import urllib.request
 import shutil
 import tempfile
@@ -25,24 +26,28 @@ FFMPEG_DIR = os.path.join(os.path.expanduser("~"), ".makerlapse", "bin")
 
 # Download URLs per platform + architecture
 DOWNLOAD_URLS = {
-    # macOS (imageio-ffmpeg 0.8.2 on PyPI - a wheel is a zip with the static binary inside)
+    # macOS and Linux (imageio-ffmpeg 0.8.2 on PyPI - a wheel is a zip with the binary inside)
     ("darwin", "x86_64"):  "https://files.pythonhosted.org/packages/9a/ba/3fec33193ac1ac28eb1a096d753955fa1db6cb09affc9eb935f3f6abbb2f/imageio_ffmpeg-0.8.2-py3-none-macosx_10_13_x86_64.whl",
     ("darwin", "arm64"):   "https://files.pythonhosted.org/packages/dc/4d/6dd3d55215c69761ffcdd5042ac761cc8b70f2777f363e0e7850336523d0/imageio_ffmpeg-0.8.2-py3-none-macosx_12_0_arm64.whl",
+    ("linux", "x86_64"):   "https://files.pythonhosted.org/packages/5d/14/3b70aad546d18016d41ab45f41046ea0ab857a9b353fdf12f3f07a7a6f15/imageio_ffmpeg-0.8.2-py3-none-manylinux_2_28_x86_64.whl",
+    ("linux", "aarch64"):  "https://files.pythonhosted.org/packages/1f/bb/215ed2738b3bc7ecfd2021d6017fcecfdd596615ff2ee4316e04ddd34868/imageio_ffmpeg-0.8.2-py3-none-manylinux_2_28_aarch64.whl",
 
     # Windows (BtbN GitHub releases)
     ("win32", "amd64"):    "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip",
-
-    # Linux (johnvansickle.com static builds)
-    ("linux", "x86_64"):   "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz",
-    ("linux", "aarch64"):  "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-arm64-static.tar.xz",
 }
 
-# Expected SHA-256 of downloads that never change. The Windows and Linux URLs
-# always point to the latest build, so they cannot be pinned.
+# Expected SHA-256 of downloads that never change. The Windows URL always
+# points to the latest build, so it cannot be pinned.
 SHA256 = {
     ("darwin", "x86_64"):  "f9cbd6416cf0238f0e94167d91b3326b22d4588eeae1fd788c2e7cac9fc0c7c5",
     ("darwin", "arm64"):   "113f7c0b6ea4bbc67005ddb0d8b63ed27a35b01c13c79ea9c459442f627aa4f3",
+    ("linux", "x86_64"):   "4749aa8d7c46c0c194373e97d0dba0b8cee66cd1c4fcea84a91ac37d46f79dc1",
+    ("linux", "aarch64"):  "adc2265a001ea60b92b11898c01e47a4d1f3ff8443d7d5992c8e907dbfe8da92",
 }
+
+# A dropped connection is retried after these waits, in seconds
+RETRY_DELAYS = (2, 5)
+TIMEOUT = 30
 
 # Aliases for different machine names
 MACHINE_ALIASES = {
@@ -133,13 +138,7 @@ def download_ffmpeg(progress_callback=None):
     tmp_dir = tempfile.mkdtemp(prefix="makerlapse_dl_")
 
     try:
-        # Determine download filename
-        if url.endswith(".tar.xz"):
-            archive_name = "ffmpeg.tar.xz"
-        else:
-            archive_name = "ffmpeg.zip"
-
-        archive_path = os.path.join(tmp_dir, archive_name)
+        archive_path = os.path.join(tmp_dir, "ffmpeg.zip")
 
         # Download with progress callback
         _download_file(url, archive_path, progress_callback)
@@ -170,18 +169,33 @@ def download_ffmpeg(progress_callback=None):
 
 
 def _download_file(url, dest_path, progress_callback=None):
-    """Download file from URL with progress callback."""
+    """Download file from URL with progress callback, retrying if the network drops."""
+    for delay in (*RETRY_DELAYS, None):
+        try:
+            return _download_once(url, dest_path, progress_callback)
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or delay is None:
+                raise
+            error = e
+        except OSError as e:  # Includes URLError, timeouts and reset connections
+            if delay is None or isinstance(getattr(e, "reason", None), ssl.SSLCertVerificationError):
+                raise
+            error = e
+        logger.warning("Download interrupted (%s), trying again in %s s", error, delay)
+        time.sleep(delay)
+
+
+def _download_once(url, dest_path, progress_callback):
     req = urllib.request.Request(url, headers={"User-Agent": "MakerLapse/1.0"})
 
     # Packaged apps often cannot find the system certificates, so add certifi's
     context = ssl.create_default_context()
     context.load_verify_locations(certifi.where())
-    response = urllib.request.urlopen(req, context=context)
-    total_size = int(response.headers.get("Content-Length", 0))
     downloaded = 0
     block_size = 64 * 1024  # 64KB
 
-    with open(dest_path, "wb") as f:
+    with urllib.request.urlopen(req, context=context, timeout=TIMEOUT) as response, open(dest_path, "wb") as f:
+        total_size = int(response.headers.get("Content-Length", 0))
         while True:
             chunk = response.read(block_size)
             if not chunk:
@@ -190,6 +204,9 @@ def _download_file(url, dest_path, progress_callback=None):
             downloaded += len(chunk)
             if progress_callback:
                 progress_callback(downloaded, total_size)
+
+    if downloaded < total_size:
+        raise ConnectionError(f"received {downloaded} of {total_size} bytes")
 
 
 def _verify_checksum(path, expected):
@@ -211,35 +228,11 @@ def _extract_ffmpeg(archive_path, extract_dir):
     """
     ffmpeg_name = get_ffmpeg_filename()
 
-    if archive_path.endswith(".zip"):
-        # PyPI wheels name the binary like "ffmpeg-macos-aarch64-v9.0"
-        with zipfile.ZipFile(archive_path, 'r') as zf:
-            # Find ffmpeg binary in archive
-            for name in zf.namelist():
-                basename = os.path.basename(name)
-                if basename == ffmpeg_name or basename.startswith("ffmpeg-macos-"):
-                    # Extract specific file
-                    zf.extract(name, extract_dir)
-                    return os.path.join(extract_dir, name)
-
-            # If not found in subfolder, extract all
-            zf.extractall(extract_dir)
-            # Search again
-            for root, dirs, files in os.walk(extract_dir):
-                if ffmpeg_name in files:
-                    return os.path.join(root, ffmpeg_name)
-
-    elif archive_path.endswith(".tar.xz"):
-        with tarfile.open(archive_path, 'r:xz') as tf:
-            for member in tf.getmembers():
-                if os.path.basename(member.name) == ffmpeg_name:
-                    tf.extract(member, extract_dir)
-                    return os.path.join(extract_dir, member.name)
-
-            # Extract all if not found
-            tf.extractall(extract_dir)
-            for root, dirs, files in os.walk(extract_dir):
-                if ffmpeg_name in files:
-                    return os.path.join(root, ffmpeg_name)
+    with zipfile.ZipFile(archive_path) as zf:
+        for name in zf.namelist():
+            basename = os.path.basename(name)
+            # PyPI wheels name the binary like "ffmpeg-linux-x86_64-v9.0.2"
+            if basename == ffmpeg_name or basename.startswith(("ffmpeg-macos-", "ffmpeg-linux-")):
+                return zf.extract(name, extract_dir)
 
     raise RuntimeError(f"Could not find {ffmpeg_name} in downloaded archive")

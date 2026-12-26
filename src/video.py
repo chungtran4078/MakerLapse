@@ -56,8 +56,18 @@ def create_file_list(image_paths, fps):
 
 
 def popen_kwargs():
-    """Keep ffmpeg from opening a console window on Windows."""
-    return {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
+    """Platform-specific options for starting ffmpeg."""
+    if sys.platform == "win32":
+        return {"creationflags": subprocess.CREATE_NO_WINDOW}  # No console window
+    if sys.platform == "linux" and getattr(sys, "frozen", False):
+        # PyInstaller points this at the app's own libraries. ffmpeg needs the system's.
+        env = dict(os.environ)
+        original = env.pop("LD_LIBRARY_PATH_ORIG", None)
+        env.pop("LD_LIBRARY_PATH", None)
+        if original is not None:
+            env["LD_LIBRARY_PATH"] = original
+        return {"env": env}
+    return {}
 
 
 def sample(items, limit):

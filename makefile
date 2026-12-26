@@ -7,6 +7,7 @@ install:
 	uv sync
 
 test:
+	uv run python tests/download.py
 	uv run python tests/smoke.py build/screens
 
 build:

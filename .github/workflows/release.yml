@@ -68,6 +68,9 @@ jobs:
       - name: Install dependencies
         run: pip install . pyinstaller
 
+      - name: Test downloads on a bad network
+        run: python tests/download.py
+
       - name: Test the app
         run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} python tests/smoke.py screens
 

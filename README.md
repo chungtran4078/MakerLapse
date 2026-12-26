@@ -108,7 +108,7 @@ make install   # install dependencies
 make run       # run the app
 make build     # build with PyInstaller into dist/ (clears build/ and dist/ first)
 make dmg       # macOS: package the build as a .dmg
-make test      # create a real video through the app
+make test      # test downloads, then create a real video through the app
 make icons     # regenerate every icon from src/logo.py
 ```
 
