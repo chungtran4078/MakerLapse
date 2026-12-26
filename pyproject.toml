@@ -1,6 +1,6 @@
 [project]
 name = "maker-lapse"
-version = "0.1.2"
+version = "0.1.3"
 description = "Create timelapse videos from images with a Qt GUI"
 requires-python = ">=3.10,<3.14"
 authors = [{ name = "chungtran4078" }]
