@@ -22,7 +22,7 @@ logger = get_logger(__name__)
 APP_NAME = "MakerLapse"
 APP_VERSION = __version__
 APP_COPYRIGHT = "© chungtran4078"
-COFFEE_URL = "https://buymeacoffee.com/chungtran4078"
+COFFEE_URL = "https://chungtran4078.github.io/donate/"
 GITHUB_URL = "https://github.com/chungtran4078/MakerLapse"
 OUTPUT_NAME = "timelapse.mp4"
 

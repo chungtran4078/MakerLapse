@@ -98,7 +98,7 @@ make icons     # regenerate every icon from src/logo.py
 
 ## Support
 
-If MakerLapse is useful to you, you can [**buy me a coffee**](https://buymeacoffee.com/chungtran4078), or use a Vietnamese bank transfer:
+If MakerLapse is useful to you, you can [**buy me a coffee**](https://chungtran4078.github.io/donate/), or use a Vietnamese bank transfer:
 
 <img src="https://img.vietqr.io/image/mbbank-1122227879-qr_only.jpg?addInfo=buy%20chungtran%20a%20coffee" width="150" alt="VietQR code to buy chungtran4078 a coffee">
 
